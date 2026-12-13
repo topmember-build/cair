@@ -274,7 +274,7 @@ export default function EmployerPage() {
                           event.direction === "in" ? "feed-icon-in" : "feed-icon-out"
                         }`}
                       >
-                        {event.direction === "in" ? "+" : "−"}
+                        {event.direction === "in" ? "+" : "-"}
                       </span>
                       <span className="feed-main">
                         <span className="feed-title" style={{ display: "block" }}>
@@ -302,7 +302,7 @@ export default function EmployerPage() {
               <span className={`dot ${data?.health.ok === false ? "" : ""}`} />
               {data?.health.ok === false
                 ? "Buku kas tidak seimbang. Periksa sebelum demo."
-                : "Buku kas seimbang: float = isi saldo − pembayaran."}
+                : "Buku kas seimbang: float = isi saldo - pembayaran."}
             </div>
 
             <div className="note-strip">
@@ -325,7 +325,7 @@ export default function EmployerPage() {
       <footer className="footer">
         <div className="wrap row-between" style={{ flexWrap: "wrap" }}>
           <span className="tiny">
-            Simulasi biaya: tarik tunai e-wallet Rp 2.500–6.500 per transaksi; Fiber keysend
+            Simulasi biaya: tarik tunai e-wallet Rp 2.500-6.500 per transaksi; Fiber keysend
             Rp 0.
           </span>
           <span className="tiny">fnn v0.10.1 · CKB testnet</span>

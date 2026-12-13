@@ -88,7 +88,7 @@ between clock-in and withdrawal. `FNN_ASSET=RUSD` selects it.
 The last row is the honest gap. Funding requires the testnet faucet, which is a
 browser flow with a proof-of-work step; `faucet-api.nervos.org/claim_events`
 accepts `{claim_event:{address_hash,amount}}` but returned a server error for
-new addresses during our attempt. Opening a channel needs roughly 100–200 CKB
+new addresses during our attempt. Opening a channel needs roughly 100-200 CKB
 of testnet capacity, and a UDT channel also needs RUSD.
 
 Until then the product runs on `SimulatedRail` and says so on every screen.

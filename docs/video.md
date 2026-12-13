@@ -20,7 +20,7 @@ and remember one number.
 | Time | On screen | Voice |
 | --- | --- | --- |
 | 0:00 | Landing page, the fee comparison card | "A laundry worker in Bandung earns twenty-four thousand rupiah an hour. Forty minutes in, she has earned sixteen thousand." |
-| 0:07 | Zoom the two bars: Rp 2.500–6.500 vs Rp 0 | "No app will move sixteen thousand rupiah for her. The fee is a fifth of the money. So her wages wait for Saturday, and when cash runs out on Wednesday, she borrows." |
+| 0:07 | Zoom the two bars: Rp 2.500-6.500 vs Rp 0 | "No app will move sixteen thousand rupiah for her. The fee is a fifth of the money. So her wages wait for Saturday, and when cash runs out on Wednesday, she borrows." |
 | 0:15 | Cut to `/employer` | "Cair removes the wait. Bu Sari runs a laundry with six staff. She funds a float once, from her own wallet. This is her money, set aside before any work happens, so this is settlement, not a loan." |
 | 0:25 | Click **+ Rp 500.000**, feed updates | "That top-up is one Fiber invoice. The float is now the channel liquidity behind every wage on this screen." |
 | 0:34 | Switch to `/worker?w=w_rina` | "This is Rina's phone. She is on shift, and her balance is already moving, every second, from the same function the server uses." |

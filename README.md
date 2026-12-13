@@ -11,7 +11,7 @@ Cair removes the batch. Staff clock in, earnings accrue per second against a flo
 employer has already funded, and any part of what has been earned can be settled to the
 worker's own Fiber node in under a second, for nothing.
 
-> A Rp 10.000 withdrawal costs Rp 2.500–6.500 on an agent or e-wallet rail. On Fiber it
+> A Rp 10.000 withdrawal costs Rp 2.500-6.500 on an agent or e-wallet rail. On Fiber it
 > costs Rp 0. That is not a cheaper payment. It is a payment that was previously
 > impossible, and it is the whole reason this product can exist now.
 
@@ -145,7 +145,7 @@ at least 500 CKB, expose its P2P listener over WSS, then start with `CAIR_RAIL=f
 5. **Every failure is reversible and visible.** A failed payment restores the float and
    stays in history marked failed.
 
-`GET /api/health` recomputes `float = top-ups − settled payouts` and refuses to call the
+`GET /api/health` recomputes `float = top-ups - settled payouts` and refuses to call the
 books healthy if a payment is stuck in flight.
 
 ---

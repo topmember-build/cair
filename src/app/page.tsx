@@ -77,7 +77,7 @@ export default async function Home() {
             <div className="fee-row">
               <div className="fee-row-top">
                 <span>E-wallet / agen tarik tunai</span>
-                <span>Rp 2.500–6.500</span>
+                <span>Rp 2.500-6.500</span>
               </div>
               <div className="fee-track">
                 <div className="fee-fill fee-fill-bad" style={{ width: "64%" }} />

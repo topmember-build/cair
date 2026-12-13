@@ -12,7 +12,7 @@ earn them, over Fiber Network: any amount, any time, for nothing.
 
 A worker in a laundry in Bandung earns Rp 24.000 an hour. Forty minutes into a shift she
 has earned Rp 16.000. She cannot touch it: no e-wallet or bank will move Rp 16.000,
-because the flat fee for the transfer (Rp 2.500–6.500 at agent and interbank rates) is a
+because the flat fee for the transfer (Rp 2.500-6.500 at agent and interbank rates) is a
 fifth of the money. So her wages batch into a weekly payout, and when cash runs out on a
 Wednesday she borrows from an online lender at a rate that eats the next two weeks.
 
@@ -47,14 +47,14 @@ have work fine for Rp 100.000 and badly for Rp 16.000.
 
 Three costs follow, and all three land on the worker:
 
-1. **The fee.** Moving a small amount out of an e-wallet costs a flat Rp 2.500–6.500.
-   On Rp 16.000 that is 16–40%.
+1. **The fee.** Moving a small amount out of an e-wallet costs a flat Rp 2.500-6.500.
+   On Rp 16.000 that is 16-40%.
 2. **The wait.** Payroll runs weekly or monthly because each movement has a fee and a
    reconciliation cost. Money already earned is unavailable for days.
 3. **The bridge.** To cover the gap, workers use *pinjol* (online lending) or borrow from
    the owner. Both convert a timing problem into a debt problem.
 
-The employer has the mirror problem: reconciling daily cash wages across 3–50 staff,
+The employer has the mirror problem: reconciling daily cash wages across 3-50 staff,
 with no audit trail, and a permanent risk of a cash box that does not match the hours
 worked.
 
@@ -106,7 +106,7 @@ stays visible in history. There are 18 tests, including both of these paths.
 
 ## 5. Market, go-to-market and PMF
 
-**Beachhead.** Micro-employers with 3–50 staff in labour-intensive, cash-heavy,
+**Beachhead.** Micro-employers with 3-50 staff in labour-intensive, cash-heavy,
 high-turnover trades: laundries, cafés, salons, small restaurants, workshops. One owner,
 one shop, a fixed set of hourly staff, a payroll that currently happens in cash on a
 Saturday.
@@ -186,7 +186,7 @@ convenience.
 
 **The ledger.** Double-entry, in SQLite, with accounts for the employer float, the bank
 side of a top-up, and the network. `GET /api/health` recomputes
-`float = top-ups − settled payouts` from the journal and refuses to report healthy if a
+`float = top-ups - settled payouts` from the journal and refuses to report healthy if a
 payment is stuck in flight or the books disagree. The employer console shows that verdict
 on every load. A demo that lies about its own books is not a demo of an accounting
 product.
@@ -195,7 +195,7 @@ product.
 
 ```
 BEGIN
-  check available = earned − paid − inFlight   (all shifts, not just the open one)
+  check available = earned - paid - inFlight   (all shifts, not just the open one)
   check float covers it
   INSERT payout (status = 'reserved', idem_key UNIQUE)
   INSERT ledger entry (float → network)

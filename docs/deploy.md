@@ -76,7 +76,7 @@ curl -s https://<your-app>.vercel.app/api/health
 { "ok": true, "rail": { "kind": "simulated", ... }, "checks": [ ... ] }
 ```
 
-`ok: true` means the ledger balances: float = top-ups − payouts, nothing stuck in
+`ok: true` means the ledger balances: float = top-ups - payouts, nothing stuck in
 flight, and no worker paid more than they earned. If it is `false`, the deploy is
 broken in a way a judge would find. Do not submit it.
 
