@@ -81,7 +81,7 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
    +---------------------------+
         |
         |  keysend, any amount, any time
-        |  shift-end settlement (MPP-ready)
+        |  shift-end settlement
         v
    worker's node
    worker wallet (PWA), WSS P2P with COOP/COEP set in next.config.ts
@@ -135,7 +135,11 @@ Environment:
 | `CAIR_DB` | `.data/cair.db` | SQLite file |
 | `CAIR_SIM_FAIL_RATE` | `0` | Set to `1` to exercise the reversal path |
 | `FNN_RPC_URL` | `http://127.0.0.1:8227` | Node JSON-RPC |
-| `FNN_ASSET_ID` | none | UDT asset id for payments |
+| `FNN_CHAIN` | `Fibt` | `Fibt`, `Fibb` or `Fibd` |
+| `FNN_ASSET` | `ckb` | `RUSD` or `ckb`; anything else needs `FNN_UDT_SCRIPT` |
+| `FNN_UDT_SCRIPT` | none | Type script JSON for a UDT `FNN_ASSET` does not know |
+| `FNN_HUB_PUBKEY` | none | Node id used when `node_info` does not report one |
+| `CAIR_SIM_MIN_MS` / `CAIR_SIM_MAX_MS` | `190` / `480` | Simulated latency range |
 
 With a real node: run `fnn v0.10.1`, fund it from `faucet.nervos.org`, open a channel of
 at least 500 CKB, expose its P2P listener over WSS, then start with `CAIR_RAIL=fnn`.
@@ -171,7 +175,7 @@ src/
     worker/page.tsx          worker wallet
     api/...                  route handlers (bootstrap, employer, worker, health, reset)
     icon.svg                 favicon (the mark on an ink squircle)
-    opengraph-image.tsx      social card, generated at build time
+    opengraph-image.png      social card, 1200x630, from the real display font
     manifest.ts              installable app metadata
   components/
     CairMark.tsx             the drop mark, one path
