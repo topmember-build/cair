@@ -27,6 +27,10 @@ A fixed per-transaction fee makes micro-settlement economically absurd. Payment 
 change the shape of the cost curve: the ten-thousandth payment of the day costs the same
 as the first — nothing.
 
+**Try it.** Code: <https://github.com/topmember-build/cair> · Live demo:
+`https://<vercel-url>` — open `/employer` and `/worker`. No login, no setup: the demo
+opens on a funded shop with a worker already mid-shift.
+
 ---
 
 ## 2. The problem, in numbers
