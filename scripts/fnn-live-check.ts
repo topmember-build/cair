@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Drives the real FnnRail adapter against a local node.
  *
  *   npx tsx scripts/fnn-live-check.ts
