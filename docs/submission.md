@@ -100,7 +100,7 @@ connection taps "Tarik" twice. Cair writes a reservation row in the same synchro
 transaction that checks available balance, keyed on a client-generated idempotency key;
 the second tap hits the unique constraint and returns the first payment. If the rail call
 then fails, the reservation is reversed, the float is restored, and the failed payment
-stays visible in history. There are 21 tests, including both of these paths.
+stays visible in history. There are 22 tests, including both of these paths.
 
 ---
 
@@ -307,7 +307,7 @@ Cair was built with AI assistance, and we want to be precise about it rather tha
 
 ```bash
 npm install
-npm test          # 21 tests: accrual, ledger, idempotency, rail failure
+npm test          # 22 tests: accrual, ledger, idempotency, rail failure
 npm run dev       # http://localhost:3000
 node scripts/smoke.mjs   # end-to-end against the running server, prints PASS/FAIL
 ```

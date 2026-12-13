@@ -210,49 +210,51 @@ export default function EmployerPage() {
               </div>
               <span className="badge">{workers.length} orang</span>
             </div>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Pekerja</th>
-                  <th>Status</th>
-                  <th>Penghasilan shift</th>
-                  <th>Bisa ditarik</th>
-                </tr>
-              </thead>
-              <tbody>
-                {workers.map((state) => (
-                  <tr key={state.worker.id}>
-                    <td>
-                      <Link
-                        className="who"
-                        href={`/worker?w=${state.worker.id}`}
-                        style={{ textDecoration: "none", color: "inherit" }}
-                      >
-                        <span className="avatar">{state.worker.name.slice(0, 1)}</span>
-                        <span>
-                          <span className="who-name">{state.worker.name}</span>
-                          <span className="who-role" style={{ display: "block" }}>
-                            {state.worker.role}
-                          </span>
-                        </span>
-                      </Link>
-                    </td>
-                    <td>
-                      {state.shift ? (
-                        <span className="badge badge-mint">
-                          <span className="dot dot-live" />
-                          bekerja
-                        </span>
-                      ) : (
-                        <span className="badge">istirahat</span>
-                      )}
-                    </td>
-                    <td className="num">{formatIDR(state.accruedSen)}</td>
-                    <td className="num-mint">{formatIDR(state.availableSen)}</td>
+            <div className="table-scroll">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Pekerja</th>
+                    <th>Status</th>
+                    <th>Penghasilan shift</th>
+                    <th>Bisa ditarik</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {workers.map((state) => (
+                    <tr key={state.worker.id}>
+                      <td>
+                        <Link
+                          className="who"
+                          href={`/worker?w=${state.worker.id}`}
+                          style={{ textDecoration: "none", color: "inherit" }}
+                        >
+                          <span className="avatar">{state.worker.name.slice(0, 1)}</span>
+                          <span>
+                            <span className="who-name">{state.worker.name}</span>
+                            <span className="who-role" style={{ display: "block" }}>
+                              {state.worker.role}
+                            </span>
+                          </span>
+                        </Link>
+                      </td>
+                      <td>
+                        {state.shift ? (
+                          <span className="badge badge-mint">
+                            <span className="dot dot-live" />
+                            bekerja
+                          </span>
+                        ) : (
+                          <span className="badge">istirahat</span>
+                        )}
+                      </td>
+                      <td className="num">{formatIDR(state.accruedSen)}</td>
+                      <td className="num-mint">{formatIDR(state.availableSen)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div className="stack">

@@ -20,7 +20,7 @@ export default async function Home() {
           <Link className="brand" href="/">
             <CairLogo />
           </Link>
-          <div className="nav-links">
+          <div className="nav-links nav-links-landing">
             <Link className="nav-link" href="/employer">
               Konsol pemilik
             </Link>

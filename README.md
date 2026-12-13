@@ -95,6 +95,8 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
   round-trip, because a worker should not have to be online to be paid.
 * **Idempotency + reservation**: the ledger row is written *before* the rail call, in a
   synchronous transaction; a failure reverses it and leaves an auditable failed payment.
+  A key replayed with the same amount returns the original payment; a key reused for a
+  different amount is a 409, never a silent "already paid" for the wrong amount.
 * **UDT**: amounts are converted to the asset's smallest unit only inside the adapter
   (`RUSD` on testnet), never in the product logic.
 
@@ -187,7 +189,7 @@ src/
     store.ts                 ledger, payouts, invariants
     rail.ts                  PaymentRail + SimulatedRail + FnnRail
     db.ts                    SQLite schema
-tests/core.test.ts           21 tests, including double-tap and rail failure
+tests/core.test.ts           22 tests, including double-tap and rail failure
 ```
 
 ---

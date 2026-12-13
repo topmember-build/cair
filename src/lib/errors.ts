@@ -7,6 +7,7 @@
 export const STATUS_BY_CODE: Record<string, number> = {
   invalid_amount: 400,
   over_earned: 400,
+  idempotency_conflict: 409,
   not_funded: 409,
   no_open_shift: 409,
   not_found: 404,

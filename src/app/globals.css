@@ -551,6 +551,12 @@ body::before {
   border-collapse: collapse;
 }
 
+/* The card clips for its corner radius, so the table scrolls inside it rather
+   than losing its last column on a narrow phone. */
+.table-scroll {
+  overflow-x: auto;
+}
+
 .table th {
   text-align: left;
   font-size: 11px;
@@ -697,6 +703,12 @@ body::before {
   gap: 48px;
   align-items: start;
   padding: 44px 0 80px;
+}
+
+/* The phone is 380px wide and sits in a grid track. Without this the track's
+   min-content stays 380 and pushes the page wider than a 360px phone. */
+.worker-stage > * {
+  min-width: 0;
 }
 
 .phone-shell {
@@ -1012,11 +1024,19 @@ body::before {
   .wrap {
     width: calc(100% - 32px);
   }
+  /* The hero carries both calls to action, so the same two links in the bar
+     only push the rail badge off a 360px screen. Keep the badge: honesty
+     about the simulated rail matters more than a repeated link. */
+  .nav-links-landing .nav-link {
+    display: none;
+  }
   .hero {
     padding-top: 42px;
   }
-  .table th:nth-child(4),
-  .table td:nth-child(4) {
+  /* On a phone the withdrawable figure matters more than the shift running
+     total, so drop the accrued column rather than the money column. */
+  .table th:nth-child(3),
+  .table td:nth-child(3) {
     display: none;
   }
   .table th,
@@ -1035,5 +1055,23 @@ body::before {
   }
   .big-money {
     font-size: 40px;
+  }
+}
+
+/* 320px screens: the mark plus the badge leave no room for the wordmark. */
+@media (max-width: 360px) {
+  .brand-word {
+    display: none;
+  }
+  .table th,
+  .table td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .table td {
+    font-size: 13px;
+  }
+  .table .avatar {
+    display: none;
   }
 }

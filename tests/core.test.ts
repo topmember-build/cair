@@ -129,6 +129,19 @@ describe("store: paying a worker", () => {
     expect(store.floatBalance("emp_sari")).toBe(150_000_000 - 500_000);
   });
 
+  it("rejects an idempotency key reused for a different amount", async () => {
+    const store = fresh();
+    const rail = new FakeRail();
+    store.startShift("w_rina", T0);
+    await store.requestPayout("w_rina", 500_000, "reused", rail, T0 + HOUR);
+
+    await expect(
+      store.requestPayout("w_rina", 700_000, "reused", rail, T0 + HOUR),
+    ).rejects.toMatchObject({ code: "idempotency_conflict" });
+    expect(rail.calls).toBe(1);
+    expect(store.workerState("w_rina", T0 + HOUR).paidSen).toBe(500_000);
+  });
+
   it("reverses the ledger when the rail fails", async () => {
     const store = fresh();
     store.startShift("w_rina", T0);

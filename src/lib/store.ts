@@ -79,6 +79,7 @@ export class DomainError extends Error {
     readonly code:
       | "invalid_amount"
       | "over_earned"
+      | "idempotency_conflict"
       | "not_funded"
       | "no_open_shift"
       | "not_found"
@@ -487,7 +488,19 @@ export class Store {
     const existing = this.db
       .prepare("SELECT * FROM payouts WHERE idem_key = ?")
       .get(idempotencyKey) as Row | undefined;
-    if (existing) return asPayout(existing);
+    if (existing) {
+      const prior = asPayout(existing);
+      // A retry must be the same request. Reusing a key for a different amount
+      // or worker is a caller bug, and silently returning the earlier payment
+      // would tell the app the new one happened.
+      if (prior.workerId !== workerId || prior.amountSen !== amountSen) {
+        throw new DomainError(
+          "idempotency_conflict",
+          `That idempotency key already paid ${prior.amountSen} sen to ${prior.workerId}`,
+        );
+      }
+      return prior;
+    }
 
     const worker = this.getWorker(workerId);
     if (!worker) throw new DomainError("not_found", `Unknown worker ${workerId}`);
