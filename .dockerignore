@@ -1,0 +1,14 @@
+node_modules
+.next
+.data
+.git
+.vercel
+.fnn
+.fnn-node
+docs
+tests
+scripts
+*.log
+*.tsbuildinfo
+AGENTS.md
+README.md
