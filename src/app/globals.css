@@ -10,7 +10,7 @@
   --card: #fffdf7;
   --ink: #101a16;
   --ink-70: rgba(16, 26, 22, 0.7);
-  --ink-50: rgba(16, 26, 22, 0.5);
+  --ink-50: rgba(16, 26, 22, 0.62);
   --ink-35: rgba(16, 26, 22, 0.35);
   --line: rgba(16, 26, 22, 0.12);
   --line-strong: rgba(16, 26, 22, 0.22);
@@ -18,7 +18,7 @@
   --mint-deep: #06744c;
   --mint-soft: #ddf3e8;
   --coral: #d9482f;
-  --amber: #9a6b12;
+  --amber: #7d560a;
   --amber-soft: #fbeed2;
   --radius: 22px;
   --radius-sm: 14px;
@@ -234,13 +234,15 @@ body::before {
 }
 
 .btn-mint {
-  background: var(--mint);
+  /* Deep enough for white text to clear 4.5:1; the bright mint stays in the
+     mark, the live dot and the accents. */
+  background: var(--mint-deep);
   color: #fff;
   box-shadow: 0 12px 26px -16px rgba(11, 157, 104, 0.9);
 }
 
 .btn-mint:hover:not(:disabled) {
-  background: #0a8a5b;
+  background: #05583a;
 }
 
 .btn-ghost {

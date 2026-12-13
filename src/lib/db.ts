@@ -86,33 +86,47 @@ export function openDb(path: string): Db {
 
 const globalRef = globalThis as typeof globalThis & { __cairDb?: Db };
 
+/** Where the books ended up, in one word, for the health endpoint. */
+let dbNoteValue: "file" | "temporary" | "memory" | "unopened" = "unopened";
+
+export function dbNote() {
+  return dbNoteValue;
+}
+
 /**
  * Where the demo keeps its books.
  *
  * A file is the right answer on a machine that owns a disk. On a read-only or
  * throwaway filesystem (a serverless function, a container with no volume) we
- * fall back to the temporary directory and then to memory, and say so once: a
- * demo that dies on boot is worse than a demo that forgets yesterday.
+ * fall back to the temporary directory and then to memory. `dbNote` reports
+ * which one the process is actually using, so a judge who wonders why "Reset
+ * demo" is the honest way to start over can read the answer instead of
+ * guessing.
  */
-function resolveDbPath(): { path: string; note: string } {
+function resolveDbPath(): { path: string; note: "file" | "temporary" | "memory" } {
   const configured = process.env.CAIR_DB;
-  if (configured === "memory") return { path: ":memory:", note: "in memory" };
+  if (configured === "memory") return { path: ":memory:", note: "memory" };
 
-  const candidates = configured
-    ? [configured]
-    : [".data/cair.db", join(tmpdir(), "cair.db"), ":memory:"];
+  const candidates: Array<{ path: string; note: "file" | "temporary" | "memory" }> =
+    configured
+      ? [{ path: configured, note: "file" }]
+      : [
+          { path: ".data/cair.db", note: "file" },
+          { path: join(tmpdir(), "cair.db"), note: "temporary" },
+          { path: ":memory:", note: "memory" },
+        ];
 
   for (const candidate of candidates) {
     try {
-      if (candidate !== ":memory:" && !candidate.startsWith("file:")) {
-        mkdirSync(dirname(resolve(candidate)), { recursive: true });
+      if (candidate.path !== ":memory:" && !candidate.path.startsWith("file:")) {
+        mkdirSync(dirname(resolve(candidate.path)), { recursive: true });
       }
-      return { path: candidate, note: candidate };
+      return candidate;
     } catch {
       // Try the next one.
     }
   }
-  return { path: ":memory:", note: "in memory (no writable disk)" };
+  return { path: ":memory:", note: "memory" };
 }
 
 export function getDb(): Db {
@@ -120,9 +134,11 @@ export function getDb(): Db {
     const chosen = resolveDbPath();
     try {
       globalRef.__cairDb = openDb(chosen.path);
+      dbNoteValue = chosen.note;
     } catch (error) {
       console.warn(`[cair] could not open ${chosen.path}:`, (error as Error).message);
       globalRef.__cairDb = openDb(":memory:");
+      dbNoteValue = "memory";
     }
   }
   return globalRef.__cairDb;

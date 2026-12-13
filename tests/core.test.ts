@@ -4,6 +4,7 @@ import { accruedSen } from "../src/lib/accrual";
 import { openDb } from "../src/lib/db";
 import { DomainError, Store } from "../src/lib/store";
 import { STATUS_BY_CODE, statusForCode } from "../src/lib/errors";
+import { asJsonObject } from "../src/lib/body";
 import type { PaymentRail, PayoutResult } from "../src/lib/rail";
 
 const T0 = 1_700_000_000_000;
@@ -202,6 +203,15 @@ describe("http status mapping", () => {
     for (const status of Object.values(STATUS_BY_CODE)) {
       expect(status).toBeLessThan(600);
     }
+  });
+
+  it("rejects a body that is valid JSON but not an object", () => {
+    // `null` parses, then reading a field off it throws, and that throw used to
+    // leave the route as a 500 instead of a 400.
+    for (const body of [null, [1, 2], "5000", 42, true]) {
+      expect(() => asJsonObject(body)).toThrow(DomainError);
+    }
+    expect(asJsonObject({ amountRupiah: 5 })).toEqual({ amountRupiah: 5 });
   });
 });
 

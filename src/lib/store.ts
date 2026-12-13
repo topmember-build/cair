@@ -81,7 +81,6 @@ export class DomainError extends Error {
       | "over_earned"
       | "not_funded"
       | "no_open_shift"
-      | "shift_already_open"
       | "not_found"
       | "rail_failed",
     message: string,

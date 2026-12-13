@@ -1,9 +1,20 @@
 import { NextResponse } from "next/server";
+import { asJsonObject } from "./body";
 import { DomainError } from "./store";
 import { statusForCode } from "./errors";
 
+/**
+ * Every API answer is live money and live time, so nothing here may sit in a
+ * browser cache. `no-store` is set in one place instead of per route.
+ */
+function withNoStore(init?: ResponseInit): ResponseInit {
+  const headers = new Headers(init?.headers);
+  headers.set("cache-control", "no-store");
+  return { ...init, headers };
+}
+
 export function ok<T>(data: T, init?: ResponseInit) {
-  return NextResponse.json(data as object, init);
+  return NextResponse.json(data as object, withNoStore(init));
 }
 
 /**
@@ -28,20 +39,22 @@ export function fail(error: unknown) {
   if (isDomainError(error)) {
     return NextResponse.json(
       { error: { code: error.code, message: error.message } },
-      { status: statusForCode(error.code) },
+      withNoStore({ status: statusForCode(error.code) }),
     );
   }
   console.error("[cair] unexpected", error);
   return NextResponse.json(
     { error: { code: "internal", message: "Something went wrong on our side. Try again." } },
-    { status: 500 },
+    withNoStore({ status: 500 }),
   );
 }
 
 export async function readJson<T>(request: Request): Promise<T> {
+  let body: unknown;
   try {
-    return (await request.json()) as T;
+    body = await request.json();
   } catch {
     throw new DomainError("invalid_amount", "Expected a JSON body");
   }
+  return asJsonObject<T>(body);
 }

@@ -32,6 +32,7 @@ export default async function Home() {
         </div>
       </nav>
 
+      <main>
       <header className="hero">
         <div className="wrap hero-grid">
           <div>
@@ -155,13 +156,13 @@ export default async function Home() {
             <dl className="kv">
               <dt>Primitives</dt>
               <dd>
-                Fiber channels, invoices, keysend, MPP, UDT (cWBTC), hosted hub node,
-                browser node
+                Fiber channels, invoices, keysend, UDT (RUSD), hosted hub node, browser
+                node
               </dd>
               <dt>Reserve</dt>
               <dd>Employer float, reserved before work begins</dd>
               <dt>Close-out</dt>
-              <dd>Shift-end auto-settlement; weekly receipt anchored on CKB</dd>
+              <dd>Shift-end auto-settlement; weekly receipt on CKB (road map)</dd>
             </dl>
           </div>
 
@@ -186,12 +187,13 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      </main>
 
       <footer className="footer">
         <div className="wrap row-between" style={{ flexWrap: "wrap" }}>
           <div>
             <strong style={{ color: "var(--ink)" }}>cair</strong>, earned wage streaming
-            to the minute. Built for the Fiber Network Product Hackathon
+            to the minute. Built for Show Me the Use Case, the Fiber Network hackathon
           </div>
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
             <RailBadge rail={rail} />

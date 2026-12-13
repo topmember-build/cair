@@ -5,6 +5,8 @@ node_modules
 *.log
 *.tsbuildinfo
 .env*.local
+.env
+!.env.example
 .DS_Store
 AGENTS.md
 .fnn

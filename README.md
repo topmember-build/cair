@@ -96,7 +96,7 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
 * **Idempotency + reservation**: the ledger row is written *before* the rail call, in a
   synchronous transaction; a failure reverses it and leaves an auditable failed payment.
 * **UDT**: amounts are converted to the asset's smallest unit only inside the adapter
-  (`cWBTC` on testnet), never in the product logic.
+  (`RUSD` on testnet), never in the product logic.
 
 `FnnRail` is the only place that knows RPC method names or payload shapes. If the node
 disagrees with us, exactly one file changes.
@@ -155,7 +155,9 @@ at least 500 CKB, expose its P2P listener over WSS, then start with `CAIR_RAIL=f
    stays in history marked failed.
 
 `GET /api/health` recomputes `float = top-ups - settled payouts` and refuses to call the
-books healthy if a payment is stuck in flight.
+books healthy if a payment is stuck in flight. It also reports `database`: `file` on a
+machine with a disk, `temporary` on a serverless host, where "Reset demo" is the honest
+way to start over.
 
 ---
 
@@ -181,7 +183,7 @@ src/
     store.ts                 ledger, payouts, invariants
     rail.ts                  PaymentRail + SimulatedRail + FnnRail
     db.ts                    SQLite schema
-tests/core.test.ts           20 tests, including double-tap and rail failure
+tests/core.test.ts           21 tests, including double-tap and rail failure
 ```
 
 ---

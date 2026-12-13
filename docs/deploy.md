@@ -74,12 +74,13 @@ curl -s https://use-cair.vercel.app/api/health
 ```
 
 ```json
-{ "ok": true, "rail": { "kind": "simulated", ... }, "checks": [ ... ] }
+{ "ok": true, "database": "temporary", "rail": { "kind": "simulated", ... }, "checks": [ ... ] }
 ```
 
 `ok: true` means the ledger balances: float = top-ups - payouts, nothing stuck in
 flight, and no worker paid more than they earned. If it is `false`, the deploy is
-broken in a way a judge would find. Do not submit it.
+broken in a way a judge would find. Do not submit it. `database: "temporary"` is
+expected on Vercel and means the shop reseeds on a new instance.
 
 ## After deploying
 

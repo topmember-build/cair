@@ -10,6 +10,11 @@ import { useApi } from "@/lib/useApi";
 import type { Payout, WorkerState } from "@/lib/store";
 
 type WorkerPayload = WorkerState & { rail: RailSummary; now: number };
+
+/** "0,38" for a 380 ms payment. Indonesian decimals use a comma. */
+function seconds(ms: number): string {
+  return (ms / 1000).toFixed(2).replace(".", ",");
+}
 type Bootstrap = {
   workers: Array<{ id: string; name: string; role: string; ratePerHourSen: number }>;
 };
@@ -79,7 +84,7 @@ export default function WorkerPage() {
       const payout = json.payout as Payout;
       setToast({
         kind: "ok",
-        text: `${formatIDR(payout.amountSen)} masuk dalam ${((payout.latencyMs ?? 0) / 1000).toFixed(2)}. Biaya Rp 0 (di agen: Rp 5.000)`,
+        text: `${formatIDR(payout.amountSen)} masuk dalam ${seconds(payout.latencyMs ?? 0)} detik. Biaya Rp 0 (di agen: Rp 5.000)`,
       });
       setSelected(null);
       await refetch();
@@ -139,7 +144,7 @@ export default function WorkerPage() {
         </div>
       </nav>
 
-      <div className="wrap worker-stage">
+      <main className="wrap worker-stage">
         <div className="worker-copy">
           <div className="eyebrow">Tampilan pekerja</div>
           <h2 className="h2" style={{ marginTop: 10 }}>
@@ -230,8 +235,8 @@ export default function WorkerPage() {
               <div className="rate-line">
                 <span className="dot dot-live" />
                 <span>
-                  naik sekitar Rp {((rate / 100) / 3600).toFixed(1)} per detik, sudah diterima{" "}
-                  {formatIDR(data?.paidSen ?? 0)}
+                  naik sekitar Rp {((rate / 100) / 3600).toFixed(1).replace(".", ",")} per detik,
+                  sudah diterima {formatIDR(data?.paidSen ?? 0)}
                 </span>
               </div>
 
@@ -329,7 +334,7 @@ export default function WorkerPage() {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
-                          {item.latencyMs ? ` / ${(item.latencyMs / 1000).toFixed(2)}s` : ""}
+                          {item.latencyMs ? ` / ${seconds(item.latencyMs)} detik` : ""}
                         </span>
                       </div>
                       <span className="mono muted">
@@ -342,7 +347,7 @@ export default function WorkerPage() {
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

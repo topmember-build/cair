@@ -100,7 +100,7 @@ connection taps "Tarik" twice. Cair writes a reservation row in the same synchro
 transaction that checks available balance, keyed on a client-generated idempotency key;
 the second tap hits the unique constraint and returns the first payment. If the rail call
 then fails, the reservation is reversed, the float is restored, and the failed payment
-stays visible in history. There are 18 tests, including both of these paths.
+stays visible in history. There are 21 tests, including both of these paths.
 
 ---
 
@@ -172,7 +172,7 @@ never has to approve anything. The float and the clock do it.
 ## 7. Technical breakdown
 
 **Stack.** Next.js 16 (App Router, React 19), TypeScript, hand-written CSS, `node:sqlite`
-(Node 26), Vitest. No ORM, no component library, no external fonts, so the whole demo runs
+(Node 24), Vitest. No ORM, no component library, no external fonts, so the whole demo runs
 from one `npm install`.
 
 **Money.** Integer `sen`, 1/100 rupiah, everywhere. One formatter. A float never touches
@@ -217,8 +217,10 @@ passes validation and reaches routing. Two things about that protocol are not in
 reference and cost us real time (the `params: { params: {...} }` envelope and hex-encoded
 integers), so they are written down in `docs/fiber-node.md`.
 
-**Deployment.** A single Node process with a SQLite file, or a serverless host where it
-falls back to a temporary database and says so. The demo needs no external service to
+**Deployment.** A single Node process with a SQLite file, or a serverless host where the
+file lands in a per-instance temporary directory. `GET /api/health` reports which one is
+in use (`database: "file" | "temporary" | "memory"`), so the demo shop being fresh on a
+serverless host is stated rather than mysterious. The demo needs no external service to
 boot.
 
 ---
@@ -305,7 +307,7 @@ Cair was built with AI assistance, and we want to be precise about it rather tha
 
 ```bash
 npm install
-npm test          # 18 tests: accrual, ledger, idempotency, rail failure
+npm test          # 21 tests: accrual, ledger, idempotency, rail failure
 npm run dev       # http://localhost:3000
 node scripts/smoke.mjs   # end-to-end against the running server, prints PASS/FAIL
 ```

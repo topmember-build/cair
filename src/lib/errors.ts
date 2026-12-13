@@ -9,7 +9,6 @@ export const STATUS_BY_CODE: Record<string, number> = {
   over_earned: 400,
   not_funded: 409,
   no_open_shift: 409,
-  shift_already_open: 409,
   not_found: 404,
   rail_failed: 502,
 };
