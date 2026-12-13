@@ -91,7 +91,7 @@ const globalRef = globalThis as typeof globalThis & { __cairDb?: Db };
  *
  * A file is the right answer on a machine that owns a disk. On a read-only or
  * throwaway filesystem (a serverless function, a container with no volume) we
- * fall back to the temporary directory and then to memory, and say so once — a
+ * fall back to the temporary directory and then to memory, and say so once: a
  * demo that dies on boot is worse than a demo that forgets yesterday.
  */
 function resolveDbPath(): { path: string; note: string } {

@@ -35,7 +35,7 @@ export default function WorkerPage() {
   const rate = data?.worker.ratePerHourSen ?? 0;
 
   // Tick only while a shift is open. The ticker is the same pure function the
-  // server uses, so there is nothing to "sync" — just a clock.
+  // server uses, so there is nothing to "sync", just a clock.
   useEffect(() => {
     if (!shiftId) return;
     setNow(Date.now());
@@ -147,7 +147,7 @@ export default function WorkerPage() {
           </h2>
           <p>
             Rina earns Rp 24.000 an hour. Ninety minutes into her shift she has earned
-            Rp 36.000 — and she can take any part of it right now, without asking the
+            Rp 36.000, and she can take any part of it right now, without asking the
             owner, without a loan, and without a fee.
           </p>
           <p>
@@ -173,7 +173,7 @@ export default function WorkerPage() {
             >
               {(boot?.workers ?? []).map((worker) => (
                 <option key={worker.id} value={worker.id}>
-                  {worker.name} — {worker.role}
+                  {worker.name} · {worker.role}
                 </option>
               ))}
             </select>
@@ -205,7 +205,7 @@ export default function WorkerPage() {
                 <div>
                   <div className="phone-name">{data?.worker.name ?? "Memuat…"}</div>
                   <div className="phone-role">
-                    {data?.worker.role ?? "—"} · {formatIDR(rate)}/jam
+                    {data?.worker.role ?? ""} · {formatIDR(rate)}/jam
                   </div>
                 </div>
                 <div style={{ marginLeft: "auto" }}>
@@ -333,7 +333,7 @@ export default function WorkerPage() {
                         </span>
                       </div>
                       <span className="mono muted">
-                        {item.txRef ? `${item.txRef.slice(0, 8)}…` : "—"}
+                        {item.txRef ? `${item.txRef.slice(0, 8)}…` : "menunggu"}
                       </span>
                     </div>
                   ))

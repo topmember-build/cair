@@ -2,7 +2,7 @@
   "name": "cair",
   "version": "0.1.0",
   "private": true,
-  "description": "Cair — earned wage, streaming, to the minute. Built on Fiber Network (CKB).",
+  "description": "Cair: earned wage, streaming to the minute. Built on Fiber Network (CKB).",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

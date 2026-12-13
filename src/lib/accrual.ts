@@ -2,7 +2,7 @@ import { MS_PER_HOUR } from "./money";
 
 /**
  * Accrual is a pure function of (rate, shift window, now). Nothing ticks and
- * nothing is written to the database per second — the worker's screen and the
+ * nothing is written to the database per second: the worker's screen and the
  * server's authoritative state run the exact same code, so the counter and the
  * payout can never disagree.
  */
@@ -24,7 +24,7 @@ export function accruedSen(ratePerHourSen: number, shift: ShiftWindow, now: numb
   return Math.floor((ratePerHourSen * elapsedMs(shift, now)) / MS_PER_HOUR);
 }
 
-/** Per-second earnings, in sen — used only for the live ticker's label. */
+/** Per-second earnings, in sen, used only for the live ticker's label. */
 export function perSecondSen(ratePerHourSen: number): number {
   return ratePerHourSen / (MS_PER_HOUR / 1000);
 }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Cair — design tokens
+   Cair design tokens
    Warm paper, deep ink, one green for money. No external fonts or assets, so
    the first paint costs nothing and nothing blocks the demo.
    ========================================================================== */
@@ -368,7 +368,7 @@ body::before {
   color: var(--ink);
 }
 
-/* fee comparison — the whole pitch in one visual */
+/* fee comparison: the whole pitch in one visual */
 
 .fee-card {
   padding: 22px;

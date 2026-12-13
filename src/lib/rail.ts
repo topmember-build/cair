@@ -182,7 +182,7 @@ export class FnnRail implements PaymentRail {
   private async call<T>(method: string, params: Record<string, unknown> = {}): Promise<T> {
     // fnn v0.10.1 wraps every named-parameter method one level deeper than a
     // bare JSON-RPC call: the envelope is params: { params: { ...fields } }.
-    // Verified against a live testnet node — a flat object is rejected with
+    // Verified against a live testnet node: a flat object is rejected with
     // "missing field `params`".
     const res = await fetch(this.rpcUrl, {
       method: "POST",
@@ -304,7 +304,7 @@ function configuredAsset(): CkbScript | null {
   const named = (process.env.FNN_ASSET ?? "").toLowerCase();
   if (named === "rusd") return RUSD_TESTNET;
   if (named === "" || named === "ckb") return null;
-  throw new Error(`Unknown FNN_ASSET "${named}" — use RUSD, ckb, or set FNN_UDT_SCRIPT`);
+  throw new Error(`Unknown FNN_ASSET "${named}". Use RUSD, ckb, or set FNN_UDT_SCRIPT`);
 }
 
 let cached: PaymentRail | null = null;

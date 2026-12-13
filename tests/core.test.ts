@@ -68,7 +68,7 @@ describe("accrual", () => {
   });
 
   it("does not truncate a short shift to zero", () => {
-    // 30 seconds at Rp 24.000/h is Rp 200 — it must survive as a real number.
+    // 30 seconds at Rp 24.000/h is Rp 200. It must survive as a real number.
     expect(accruedSen(2_400_000, { startedAt: T0, endedAt: null }, T0 + 30_000)).toBe(20_000);
   });
 

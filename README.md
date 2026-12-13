@@ -1,4 +1,4 @@
-# Cair — gaji yang cair saat kamu kerja
+# Cair: gaji yang cair saat kamu kerja
 
 **Earned wage, streaming to the minute, on Fiber Network.**
 
@@ -12,7 +12,7 @@ employer has already funded, and any part of what has been earned can be settled
 worker's own Fiber node in under a second, for nothing.
 
 > A Rp 10.000 withdrawal costs Rp 2.500–6.500 on an agent or e-wallet rail. On Fiber it
-> costs Rp 0. That is not a cheaper payment — it is a payment that was previously
+> costs Rp 0. That is not a cheaper payment. It is a payment that was previously
 > impossible, and it is the whole reason this product can exist now.
 
 ---
@@ -26,13 +26,13 @@ worker's own Fiber node in under a second, for nothing.
 
 A 90-second path:
 
-1. `/employer` — float is Rp 1.500.000. Press **+ Rp 500.000**; the ledger and the
+1. `/employer`: float is Rp 1.500.000. Press **+ Rp 500.000**; the ledger and the
    cash-flow feed update from a real (or simulated) rail call.
-2. `/worker?w=w_rina` — press **Mulai kerja**.
+2. `/worker?w=w_rina`: press **Mulai kerja**.
 3. Watch *Bisa ditarik sekarang* climb. Tap a chip, tap **Tarik**.
 4. The payment lands, the receipt shows the rail latency, and the employer's feed
    shows the outgoing payment.
-5. Press **Selesai kerja & cairkan sisa** — the remainder settles in one final payment.
+5. Press **Selesai kerja & cairkan sisa**: the remainder settles in one final payment.
 
 **Reset** between takes: `POST /api/demo/reset` (button at the bottom of the console).
 The demo shop seeds with a funded float and Rina already ninety minutes into a shift,
@@ -54,7 +54,7 @@ We would rather be believed than impressive.
 | Double-entry ledger in integer sen, with a live invariant check | The employer's bank top-up (the float arrives from a rail call, not a bank) |
 | Reservation before the rail call, so two taps can never spend the same rupiah | KYC / identity |
 | Idempotent payouts and a reversal path when the rail fails | Worker's browser-hosted Fiber node (adapter and headers are in place) |
-| The `PaymentRail` boundary, and an fnn adapter verified against a live v0.10.1 testnet node (RPC identity, peers, invoice creation, payment payload validation) | A funded channel and a real keysend — needs testnet CKB |
+| The `PaymentRail` boundary, and an fnn adapter verified against a live v0.10.1 testnet node (RPC identity, peers, invoice creation, payment payload validation) | A funded channel and a real keysend, which needs testnet CKB |
 
 The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
 `CAIR_RAIL=fnn` it reports what the node actually says: **FIBER TESTNET · n CHANNELS**,
@@ -78,15 +78,15 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
               worker wallet (PWA)
 ```
 
-* **Channels** — the employer's float lives on a channel to the hub. The float is the
+* **Channels**: the employer's float lives on a channel to the hub. The float is the
   reserve: wages are backed before they are earned, which is why this is settlement and
   not lending.
-* **Invoices** — a top-up creates an invoice the employer's side pays.
-* **Keysend** — a withdrawal is a payment to the worker's own pubkey with no invoice
+* **Invoices**: a top-up creates an invoice the employer's side pays.
+* **Keysend**: a withdrawal is a payment to the worker's own pubkey with no invoice
   round-trip, because a worker should not have to be online to be paid.
-* **Idempotency + reservation** — the ledger row is written *before* the rail call, in a
+* **Idempotency + reservation**: the ledger row is written *before* the rail call, in a
   synchronous transaction; a failure reverses it and leaves an auditable failed payment.
-* **UDT** — amounts are converted to the asset's smallest unit only inside the adapter
+* **UDT**: amounts are converted to the asset's smallest unit only inside the adapter
   (`cWBTC` on testnet), never in the product logic.
 
 `FnnRail` is the only place that knows RPC method names or payload shapes. If the node
@@ -96,7 +96,7 @@ disagrees with us, exactly one file changes.
 `node_info` / `list_peers` / `list_channels` answer, `new_invoice` creates real CKB and
 RUSD invoices, and the `send_payment` payload passes the node's validation (it reaches
 routing, which then refuses because the node has no funded channel yet). The exact
-envelope quirks — `params: { params: {…} }`, every integer as a hex string — are written
+envelope quirks (`params: { params: {…} }`, every integer as a hex string) are written
 down in [`docs/fiber-node.md`](docs/fiber-node.md) so nobody has to rediscover them.
 
 What is **not** done: a funded channel and a real keysend, which need testnet CKB from a
@@ -126,7 +126,7 @@ Environment:
 | `CAIR_DB` | `.data/cair.db` | SQLite file |
 | `CAIR_SIM_FAIL_RATE` | `0` | Set to `1` to exercise the reversal path |
 | `FNN_RPC_URL` | `http://127.0.0.1:8227` | Node JSON-RPC |
-| `FNN_ASSET_ID` | — | UDT asset id for payments |
+| `FNN_ASSET_ID` | none | UDT asset id for payments |
 
 With a real node: run `fnn v0.10.1`, fund it from `faucet.nervos.org`, open a channel of
 at least 500 CKB, expose its P2P listener over WSS, then start with `CAIR_RAIL=fnn`.
@@ -136,7 +136,7 @@ at least 500 CKB, expose its P2P listener over WSS, then start with `CAIR_RAIL=f
 ## Money rules
 
 1. **Integer sen, never floats.** `src/lib/money.ts` is the only formatter.
-2. **Accrual is a pure function.** `src/lib/accrual.ts` — no timers, no writes per second,
+2. **Accrual is a pure function.** `src/lib/accrual.ts`: no timers, no writes per second,
    same code on both sides of the wire.
 3. **Reserve, then pay, then confirm.** The order is the safety property; see
    `requestPayout` in `src/lib/store.ts`.
@@ -173,12 +173,12 @@ tests/core.test.ts           15 tests, including double-tap and rail failure
 
 ## Roadmap
 
-**Next 90 days** — worker-hosted browser node by default; employer verifies staffing via
+**Next 90 days.** Worker-hosted browser node by default; employer verifies staffing via
 a QR at the shop; disbursement partner for fiat cash-out; payroll/timesheet import.
 
-**Next 12 months** — the flywheel: if the merchants a worker already visits accept Fiber,
+**Next 12 months.** The flywheel: if the merchants a worker already visits accept Fiber,
 the worker never cashes out at all. Payroll flows in, spending flows out, and the float
 becomes a closed local loop instead of a withdrawal.
 
-**Business model** — the employer pays Rp 5.000 per active worker per month, or 0.5% of
+**Business model.** The employer pays Rp 5.000 per active worker per month, or 0.5% of
 withdrawn volume. Workers never pay.

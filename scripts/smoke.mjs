@@ -15,7 +15,7 @@ let failures = 0;
 function check(name, condition, detail = "") {
   const mark = condition ? "PASS" : "FAIL";
   if (!condition) failures += 1;
-  console.log(`${mark}  ${name}${detail ? ` — ${detail}` : ""}`);
+  console.log(`${mark}  ${name}${detail ? `: ${detail}` : ""}`);
 }
 
 async function json(path, init) {

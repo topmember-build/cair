@@ -4,7 +4,7 @@
  *   npx tsx scripts/fnn-live-check.ts
  *
  * Prints the node's own status, creates a real invoice, and attempts a keysend.
- * With no funded channel the payment is expected to fail — the point is that it
+ * With no funded channel the payment is expected to fail. The point is that it
  * fails at routing, not at validation, which is what proves the adapter's
  * payload shape.
  */

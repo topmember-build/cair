@@ -91,7 +91,7 @@ async function main() {
   }
 
   console.log(
-    "\nIf a method is missing, change ONLY src/lib/rail.ts (FnnRail) — the rest of the app is rail-agnostic.",
+    "\nIf a method is missing, change ONLY src/lib/rail.ts (FnnRail). The rest of the app is rail-agnostic.",
   );
 }
 

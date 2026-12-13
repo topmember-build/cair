@@ -301,7 +301,7 @@ export default function EmployerPage() {
             <div className={`health ${data?.health.ok === false ? "health-bad" : ""}`}>
               <span className={`dot ${data?.health.ok === false ? "" : ""}`} />
               {data?.health.ok === false
-                ? "Buku kas tidak seimbang — periksa sebelum demo."
+                ? "Buku kas tidak seimbang. Periksa sebelum demo."
                 : "Buku kas seimbang: float = isi saldo − pembayaran."}
             </div>
 

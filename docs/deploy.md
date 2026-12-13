@@ -42,8 +42,8 @@ Vercel has no writable disk outside `/tmp`, and `/tmp` belongs to one function
 instance. `src/lib/db.ts` therefore falls back from `.data/cair.db` to the temp
 directory and seeds the demo shop on first use. The consequence, stated plainly:
 
-- A judge clicking the link gets a **fresh, correctly seeded demo** — funded float,
-  Rina 90 minutes into a shift — on whatever instance answers first.
+- A judge clicking the link gets a **fresh, correctly seeded demo**: funded float,
+  Rina 90 minutes into a shift, on whatever instance answers first.
 - Within that instance everything behaves: withdrawals reserve, settle, and appear
   in the owner's feed.
 - If the instance is recycled, an idle visitor may land on a different instance and
@@ -59,7 +59,7 @@ docker run -p 3000:3000 -v cair-data:/app/.data cair
 ```
 
 `CAIR_DB=/app/.data/cair.db` inside the `Dockerfile` keeps the ledger across
-restarts. Any host with a volume works — Railway, Fly, Render, a VPS.
+restarts. Any host with a volume works: Railway, Fly, Render, a VPS.
 
 One caveat, stated because we have not earned the right to state it otherwise:
 **there is no Docker on the machine this was built on, so the image is written but
@@ -78,7 +78,7 @@ curl -s https://<your-app>.vercel.app/api/health
 
 `ok: true` means the ledger balances: float = top-ups − payouts, nothing stuck in
 flight, and no worker paid more than they earned. If it is `false`, the deploy is
-broken in a way a judge would find — do not submit it.
+broken in a way a judge would find. Do not submit it.
 
 ## After deploying
 

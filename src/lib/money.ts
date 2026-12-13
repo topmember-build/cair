@@ -21,7 +21,7 @@ function group(digits: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
-/** "Rp 1.500.000" — deterministic, no locale dependency. */
+/** "Rp 1.500.000", deterministic, no locale dependency. */
 export function formatIDR(sen: number, opts: { withSen?: boolean } = {}): string {
   const sign = sen < 0 ? "-" : "";
   const abs = Math.abs(Math.trunc(sen));
@@ -34,7 +34,7 @@ export function formatIDR(sen: number, opts: { withSen?: boolean } = {}): string
   return `${sign}${base}`;
 }
 
-/** "1.500.000" — value only, for inputs and compact displays. */
+/** "1.500.000", value only, for inputs and compact displays. */
 export function formatNumber(sen: number): string {
   return group(String(Math.floor(Math.abs(sen) / SEN_PER_RUPIAH)));
 }

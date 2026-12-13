@@ -19,7 +19,7 @@ tar -xzf fnn.tar.gz      # fnn.exe, fnn-cli.exe, config/testnet/config.yml
 ```bash
 mkdir -p .fnn-node/ckb
 cp config/testnet/config.yml .fnn-node/config.yml
-# 32 random bytes as hex — this is the node wallet's private key
+# 32 random bytes as hex: this is the node wallet's private key
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))" > .fnn-node/ckb/key
 ```
 
@@ -54,7 +54,7 @@ cost hours of guessing. All three are encoded in `src/lib/rail.ts`.
 1. **The envelope is one level deeper than JSON-RPC.** fnn takes named
    parameters as `params: { params: { …fields } }`. A flat object fails with
    `missing field 'params'`. This is true for `send_payment`, `new_invoice` and
-   `list_channels` — and harmless for `node_info`.
+   `list_channels`, and harmless for `node_info`.
 
 2. **Every `u128`/`u64` is a hex string.** `amount: 10000` is rejected with
    *"uint hex string does not start with 0x"*. It must be `"0x2710"`. That
@@ -67,12 +67,12 @@ cost hours of guessing. All three are encoded in `src/lib/rail.ts`.
 
 4. **The invoice's payment hash is two levels down**: `invoice.data.payment_hash`,
    not `invoice.payment_hash`. And paying your own node is refused before
-   routing, which will fool you into thinking your payload is wrong — use a
+   routing, which will fool you into thinking your payload is wrong. Use a
    different peer to test.
 
 We also learned something useful about assets: the shipped testnet config
 whitelists **RUSD**, a USD stablecoin UDT, with its type script included. Wages
-should be denominated in it — a dollar unit does not move under a worker's feet
+should be denominated in it: a dollar unit does not move under a worker's feet
 between clock-in and withdrawal. `FNN_ASSET=RUSD` selects it.
 
 ## What is verified, and what is not
@@ -82,8 +82,8 @@ between clock-in and withdrawal. `FNN_ASSET=RUSD` selects it.
 | fnn v0.10.1 starts on testnet and answers JSON-RPC | **verified** |
 | `node_info`, `list_peers`, `list_channels` shapes | **verified** |
 | `new_invoice` creates a real testnet invoice (CKB and RUSD) | **verified** |
-| `send_payment` payload is accepted by the node | **verified** — it fails only on liquidity: *"Insufficient balance: max outbound liquidity 0 is insufficient, required amount: 1000"* |
-| A funded channel and an actual keysend | **not yet** — needs testnet CKB |
+| `send_payment` payload is accepted by the node | **verified**: it fails only on liquidity: *"Insufficient balance: max outbound liquidity 0 is insufficient, required amount: 1000"* |
+| A funded channel and an actual keysend | **not yet**: needs testnet CKB |
 
 The last row is the honest gap. Funding requires the testnet faucet, which is a
 browser flow with a proof-of-work step; `faucet-api.nervos.org/claim_events`

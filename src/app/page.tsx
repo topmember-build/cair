@@ -43,7 +43,7 @@ export default async function Home() {
             </h1>
             <p className="lede">
               Earned wage, streaming to the minute. A worker earns Rp 2.300 in half an
-              hour — no bank or e-wallet will move that amount, because the flat fee is
+              hour. No bank or e-wallet will move that amount, because the flat fee is
               larger than the wage. On Fiber it costs nothing and lands in under a second.
             </p>
             <div className="hero-actions">
@@ -77,7 +77,7 @@ export default async function Home() {
             <div className="fee-row">
               <div className="fee-row-top">
                 <span>E-wallet / agen tarik tunai</span>
-                <span>Rp 2.500 – 6.500</span>
+                <span>Rp 2.500–6.500</span>
               </div>
               <div className="fee-track">
                 <div className="fee-fill fee-fill-bad" style={{ width: "64%" }} />
@@ -96,7 +96,7 @@ export default async function Home() {
 
             <div className="fee-foot">
               A flat fee does not care how small the wage is. That is the entire reason
-              daily and hourly workers are paid weekly — and why this product could not
+              daily and hourly workers are paid weekly, and why this product could not
               exist before Fiber.
             </div>
           </div>
@@ -114,7 +114,7 @@ export default async function Home() {
             <h3>Pemilik mengisi saldo</h3>
             <p>
               The employer funds the float once, over a Fiber channel. Wages are reserved
-              before they are earned — this is a settlement product, not a loan, so no
+              before they are earned. This is a settlement product, not a loan, so no
               credit licence and no interest.
             </p>
           </div>
@@ -123,7 +123,7 @@ export default async function Home() {
             <h3>Pekerja mulai kerja</h3>
             <p>
               Clock in at the shop. Earnings accrue per second from one pure function used
-              by both the worker&apos;s screen and the server — the counter and the payout
+              by both the worker&apos;s screen and the server. The counter and the payout
               can never disagree.
             </p>
           </div>
@@ -150,7 +150,7 @@ export default async function Home() {
               Card rails charge a fixed fee per movement. Bank transfers batch and settle
               later. Layer 1 fees and confirmation times make micro-settlements absurd.
               Payment channels change the shape of the cost curve: the ten-thousandth
-              payment of the day costs the same as the first — nothing.
+              payment of the day costs the same as the first: nothing.
             </p>
             <dl className="kv">
               <dt>Primitives</dt>
