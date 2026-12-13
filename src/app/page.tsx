@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CairLogo } from "@/components/CairLogo";
 import { RailBadge } from "@/components/RailBadge";
 import { getRail, type RailStatus } from "@/lib/rail";
 
@@ -17,8 +18,7 @@ export default async function Home() {
       <nav className="nav">
         <div className="wrap nav-inner">
           <Link className="brand" href="/">
-            <span className="brand-mark">c</span>
-            cair
+            <CairLogo />
           </Link>
           <div className="nav-links">
             <Link className="nav-link" href="/employer">

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <linearGradient id="cair-level" gradientUnits="userSpaceOnUse" x1="0" y1="15.2" x2="0" y2="19.4">
+      <stop offset="0" stop-color="#f7f4ec"/>
+      <stop offset="0" stop-color="#0b9d68"/>
+      <stop offset="1" stop-color="#0b9d68"/>
+      <stop offset="1" stop-color="#f7f4ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="9" fill="#101a16"/>
+  <g transform="translate(4.6 4.6) scale(0.7125)">
+    <path d="M16 2.6 C16 2.6 25.2 13.6 25.2 20.2 A9.2 9.2 0 0 1 6.8 20.2 C6.8 13.6 16 2.6 16 2.6 Z" fill="url(#cair-level)"/>
+  </g>
+</svg>

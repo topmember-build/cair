@@ -70,7 +70,7 @@ verified. If the image matters, run those two commands once before trusting them
 ## Checking a deploy
 
 ```bash
-curl -s https://<your-app>.vercel.app/api/health
+curl -s https://use-cair.vercel.app/api/health
 ```
 
 ```json

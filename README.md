@@ -1,6 +1,12 @@
+<p align="center">
+  <img src="docs/cair-logo.png" alt="Cair" width="484">
+</p>
+
 # Cair: gaji yang cair saat kamu kerja
 
 **Earned wage, streaming to the minute, on Fiber Network.**
+
+**Live demo:** <https://use-cair.vercel.app>. **Code:** <https://github.com/topmember-build/cair>
 
 A worker at a laundry earns Rp 2.300 in half an hour. No bank or e-wallet will move
 that amount, because the flat fee for a transfer is larger than the wage itself. So
@@ -162,14 +168,20 @@ src/
     employer/page.tsx        owner console
     worker/page.tsx          worker wallet
     api/...                  route handlers (bootstrap, employer, worker, health, reset)
-  components/RailBadge.tsx   the honesty switch
+    icon.svg                 favicon (the mark on an ink squircle)
+    opengraph-image.tsx      social card, generated at build time
+    manifest.ts              installable app metadata
+  components/
+    CairMark.tsx             the drop mark, one path
+    CairLogo.tsx             mark plus wordmark
+    RailBadge.tsx            the honesty switch
   lib/
     money.ts                 integer sen, formatting
     accrual.ts               pure accrual
     store.ts                 ledger, payouts, invariants
     rail.ts                  PaymentRail + SimulatedRail + FnnRail
     db.ts                    SQLite schema
-tests/core.test.ts           15 tests, including double-tap and rail failure
+tests/core.test.ts           20 tests, including double-tap and rail failure
 ```
 
 ---

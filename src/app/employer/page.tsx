@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { CairLogo } from "@/components/CairLogo";
 import { RailBadge, type RailSummary } from "@/components/RailBadge";
 import { formatIDR } from "@/lib/money";
 import { useApi } from "@/lib/useApi";
@@ -120,8 +121,7 @@ export default function EmployerPage() {
       <nav className="nav">
         <div className="wrap nav-inner">
           <Link className="brand" href="/">
-            <span className="brand-mark">c</span>
-            cair
+            <CairLogo />
           </Link>
           <div className="nav-links">
             <Link className="nav-link" href="/worker">

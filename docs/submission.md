@@ -27,7 +27,7 @@ change the shape of the cost curve: the ten-thousandth payment of the day costs 
 as the first: nothing.
 
 **Try it.** Code: <https://github.com/topmember-build/cair>. Live demo:
-`https://<vercel-url>`. Open `/employer` and `/worker`. No login, no setup: the demo
+`https://use-cair.vercel.app`. Open `/employer` and `/worker`. No login, no setup: the demo
 opens on a funded shop with a worker already mid-shift.
 
 ---
