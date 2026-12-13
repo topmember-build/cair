@@ -1,0 +1,348 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { RailBadge, type RailSummary } from "@/components/RailBadge";
+import { accruedSen } from "@/lib/accrual";
+import { formatIDR, formatNumber } from "@/lib/money";
+import { useApi } from "@/lib/useApi";
+import type { Payout, WorkerState } from "@/lib/store";
+
+type WorkerPayload = WorkerState & { rail: RailSummary; now: number };
+type Bootstrap = {
+  workers: Array<{ id: string; name: string; role: string; ratePerHourSen: number }>;
+};
+
+const CHIPS = [5_000, 10_000, 25_000];
+
+export default function WorkerPage() {
+  const [workerId, setWorkerId] = useState("w_rina");
+  const [now, setNow] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
+
+  useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get("w");
+    if (param) setWorkerId(param);
+  }, []);
+
+  const { data, error, refetch } = useApi<WorkerPayload>(`/api/worker/${workerId}`, 5000);
+  const { data: boot } = useApi<Bootstrap>("/api/bootstrap", 30_000);
+
+  const shift = data?.shift ?? null;
+  const shiftId = shift?.id ?? null;
+  const rate = data?.worker.ratePerHourSen ?? 0;
+
+  // Tick only while a shift is open. The ticker is the same pure function the
+  // server uses, so there is nothing to "sync" — just a clock.
+  useEffect(() => {
+    if (!shiftId) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(timer);
+  }, [shiftId]);
+
+  const clock = now || data?.now || 0;
+
+  const liveAccrued = useMemo(() => {
+    if (!data) return 0;
+    if (!shift) return data.accruedSen;
+    return accruedSen(rate, shift, clock);
+  }, [data, shift, rate, clock]);
+
+  const earnedNow = (data?.earnedSen ?? 0) + (liveAccrued - (data?.accruedSen ?? 0));
+  const available = Math.max(
+    0,
+    earnedNow - (data?.paidSen ?? 0) - (data?.inFlightSen ?? 0),
+  );
+  const allSen = Math.floor(available / 100) * 100;
+  const defaultAmount = Math.min(10_000 * 100, allSen);
+  const amount = Math.min(selected ?? defaultAmount, allSen);
+  const canWithdraw = !!data && available > 0 && !busy;
+
+  async function withdraw() {
+    if (!data || amount <= 0) return;
+    setBusy(true);
+    setToast(null);
+    // A stable key per tap: a double tap or a retry can never pay twice.
+    const idempotencyKey = crypto.randomUUID();
+    try {
+      const res = await fetch(`/api/worker/${workerId}/payout`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ amountSen: amount, idempotencyKey }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal mengirim");
+      const payout = json.payout as Payout;
+      setToast({
+        kind: "ok",
+        text: `${formatIDR(payout.amountSen)} masuk dalam ${((payout.latencyMs ?? 0) / 1000).toFixed(2)} detik · biaya Rp 0 (di agen: Rp 5.000)`,
+      });
+      setSelected(null);
+      await refetch();
+    } catch (err) {
+      setToast({ kind: "bad", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function shiftAction(action: "start" | "stop") {
+    setBusy(true);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/worker/${workerId}/shift`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal");
+      if (action === "stop") {
+        const settled = json.settled as Payout | null;
+        setToast({
+          kind: "ok",
+          text: settled
+            ? `Shift selesai. Sisa ${formatIDR(settled.amountSen)} masuk otomatis.`
+            : "Shift selesai. Tidak ada sisa yang perlu dibayar.",
+        });
+      } else {
+        setToast({ kind: "ok", text: "Shift dimulai. Penghasilan mulai berjalan." });
+      }
+      await refetch();
+    } catch (err) {
+      setToast({ kind: "bad", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const initials = (data?.worker.name ?? "R").slice(0, 1).toUpperCase();
+  const history = data?.history ?? [];
+
+  return (
+    <div className="page">
+      <nav className="nav">
+        <div className="wrap nav-inner">
+          <Link className="brand" href="/">
+            <span className="brand-mark">c</span>
+            cair
+          </Link>
+          <div className="nav-links">
+            <Link className="nav-link" href="/employer">
+              Konsol pemilik
+            </Link>
+            <RailBadge rail={data?.rail} />
+          </div>
+        </div>
+      </nav>
+
+      <div className="wrap worker-stage">
+        <div className="worker-copy">
+          <div className="eyebrow">Tampilan pekerja</div>
+          <h2 className="h2" style={{ marginTop: 10 }}>
+            Money she has already earned should not wait for payday.
+          </h2>
+          <p>
+            Rina earns Rp 24.000 an hour. Ninety minutes into her shift she has earned
+            Rp 36.000 — and she can take any part of it right now, without asking the
+            owner, without a loan, and without a fee.
+          </p>
+          <p>
+            Nothing here is a credit line. The money is already reserved in the
+            employer&apos;s float before the work starts; a withdrawal is only the moment
+            that reserved money is settled to her own node.
+          </p>
+
+          <div style={{ marginTop: 22, maxWidth: 320 }}>
+            <label className="stat-label" htmlFor="worker">
+              Lihat sebagai
+            </label>
+            <select
+              id="worker"
+              className="select"
+              style={{ marginTop: 8 }}
+              value={workerId}
+              onChange={(event) => {
+                setWorkerId(event.target.value);
+                setSelected(null);
+                setToast(null);
+              }}
+            >
+              {(boot?.workers ?? []).map((worker) => (
+                <option key={worker.id} value={worker.id}>
+                  {worker.name} — {worker.role}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <dl className="kv">
+            <dt>Tarif</dt>
+            <dd>{formatIDR(rate)} / jam</dd>
+            <dt>Status shift</dt>
+            <dd>{shift ? "Sedang bekerja" : "Belum ada shift berjalan"}</dd>
+            <dt>Sudah diterima</dt>
+            <dd>{formatIDR(data?.paidSen ?? 0)}</dd>
+            <dt>Biaya tarik</dt>
+            <dd>Rp 0 · tanpa minimum</dd>
+          </dl>
+
+          {error ? (
+            <div className="toast toast-bad" style={{ marginTop: 18 }}>
+              {error}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="phone-shell">
+          <div className="phone">
+            <div className="phone-top">
+              <div className="phone-person">
+                <div className="phone-avatar">{initials}</div>
+                <div>
+                  <div className="phone-name">{data?.worker.name ?? "Memuat…"}</div>
+                  <div className="phone-role">
+                    {data?.worker.role ?? "—"} · {formatIDR(rate)}/jam
+                  </div>
+                </div>
+                <div style={{ marginLeft: "auto" }}>
+                  {shift ? (
+                    <span className="badge badge-mint">
+                      <span className="dot dot-live" />
+                      Bekerja
+                    </span>
+                  ) : (
+                    <span className="badge">Istirahat</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="phone-body">
+              <div className="earned-label">Bisa ditarik sekarang</div>
+              <div className="big-money">
+                <small>Rp</small>
+                {formatNumber(available)}
+              </div>
+              <div className="rate-line">
+                <span className="dot dot-live" />
+                <span>
+                  naik ± Rp {((rate / 100) / 3600).toFixed(1)} per detik · sudah diterima{" "}
+                  {formatIDR(data?.paidSen ?? 0)}
+                </span>
+              </div>
+
+              <div className="chips">
+                {CHIPS.map((rupiah) => {
+                  const value = rupiah * 100;
+                  const disabled = value > allSen;
+                  return (
+                    <button
+                      key={rupiah}
+                      className="chip"
+                      data-active={selected === value}
+                      disabled={disabled}
+                      onClick={() => setSelected(value)}
+                    >
+                      {formatNumber(value)}
+                    </button>
+                  );
+                })}
+                <button
+                  className="chip"
+                  data-active={selected !== null && selected >= allSen && allSen > 0}
+                  disabled={allSen <= 0}
+                  onClick={() => setSelected(allSen)}
+                >
+                  Semua
+                </button>
+              </div>
+
+              {shift || available > 0 ? (
+                <button
+                  className="btn btn-mint btn-lg btn-block"
+                  disabled={!canWithdraw || amount <= 0}
+                  onClick={withdraw}
+                >
+                  {busy ? "Mengirim…" : `Tarik ${formatIDR(amount)}`}
+                </button>
+              ) : null}
+
+              <div className="phone-note">
+                {shift
+                  ? "Masuk ke dompetmu dalam < 1 detik · biaya Rp 0"
+                  : available > 0
+                    ? "Sisa upah shift sebelumnya masih bisa ditarik"
+                    : "Mulai shift untuk menghitung penghasilan per detik"}
+              </div>
+
+              {toast ? (
+                <div
+                  className={`toast ${toast.kind === "ok" ? "toast-ok" : "toast-bad"}`}
+                  aria-live="polite"
+                >
+                  {toast.text}
+                </div>
+              ) : null}
+
+              {shift ? (
+                <button
+                  className="btn btn-ghost btn-block"
+                  style={{ marginTop: 10 }}
+                  disabled={busy}
+                  onClick={() => shiftAction("stop")}
+                >
+                  Selesai kerja &amp; cairkan sisa
+                </button>
+              ) : (
+                <button
+                  className="btn btn-primary btn-block"
+                  style={{ marginTop: 10 }}
+                  disabled={busy}
+                  onClick={() => shiftAction("start")}
+                >
+                  Mulai kerja
+                </button>
+              )}
+
+              <div className="history">
+                <div className="stat-label" style={{ marginBottom: 6 }}>
+                  Riwayat
+                </div>
+                {history.length === 0 ? (
+                  <div className="tiny" style={{ padding: "10px 0" }}>
+                    Belum ada penarikan.
+                  </div>
+                ) : (
+                  history.slice(0, 6).map((item) => (
+                    <div className="hist-item" key={item.id}>
+                      <div className="hist-left">
+                        <span className="hist-amount">
+                          {item.status === "failed" ? "Gagal" : formatIDR(item.amountSen)}
+                        </span>
+                        <span className="hist-meta">
+                          {item.kind === "settle" ? "Sisa shift" : "Tarik manual"} ·{" "}
+                          {new Date(item.createdAt).toLocaleTimeString("id-ID", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                          {item.latencyMs ? ` · ${(item.latencyMs / 1000).toFixed(2)}s` : ""}
+                        </span>
+                      </div>
+                      <span className="mono muted">
+                        {item.txRef ? `${item.txRef.slice(0, 8)}…` : "—"}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

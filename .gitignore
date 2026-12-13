@@ -1,0 +1,11 @@
+node_modules
+.next
+.data
+.vercel
+*.log
+*.tsbuildinfo
+.env*.local
+.DS_Store
+AGENTS.md
+.fnn
+.fnn-node

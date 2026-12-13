@@ -1,0 +1,336 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { RailBadge, type RailSummary } from "@/components/RailBadge";
+import { formatIDR } from "@/lib/money";
+import { useApi } from "@/lib/useApi";
+import type { EmployerView } from "@/lib/store";
+
+type Health = {
+  ok: boolean;
+  checks: Array<{ name: string; ok: boolean; detail: string }>;
+};
+
+type EmployerPayload = EmployerView & {
+  rail: RailSummary;
+  health: Health;
+  now: number;
+};
+
+type FeedEvent = {
+  id: string;
+  direction: "in" | "out";
+  amountSen: number;
+  at: number;
+  title: string;
+  sub: string;
+  failed?: boolean;
+};
+
+export default function EmployerPage() {
+  const { data, error, refetch } = useApi<EmployerPayload>("/api/employer", 5000);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [toast, setToast] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
+
+  const workers = data?.workers ?? [];
+
+  const avgRate = useMemo(() => {
+    if (workers.length === 0) return 0;
+    return Math.round(
+      workers.reduce((sum, w) => sum + w.worker.ratePerHourSen, 0) / workers.length,
+    );
+  }, [workers]);
+
+  const feed = useMemo<FeedEvent[]>(() => {
+    if (!data) return [];
+    const events: FeedEvent[] = [];
+
+    for (const topup of data.topups) {
+      if (topup.status !== "paid") continue;
+      events.push({
+        id: `t_${topup.id}`,
+        direction: "in",
+        amountSen: topup.amountSen,
+        at: topup.createdAt,
+        title: "Saldo float diisi",
+        sub:
+          topup.txRef === "0xseed"
+            ? "Saldo awal demo"
+            : topup.txRef
+              ? `Fiber · ${topup.txRef.slice(0, 10)}…`
+              : "Fiber",
+      });
+    }
+
+    for (const state of workers) {
+      for (const payout of state.history) {
+        events.push({
+          id: `p_${payout.id}`,
+          direction: "out",
+          amountSen: payout.amountSen,
+          at: payout.createdAt,
+          title:
+            payout.status === "failed"
+              ? `Gagal bayar ${state.worker.name}`
+              : `${payout.kind === "settle" ? "Sisa shift" : "Tarik"} · ${state.worker.name}`,
+          sub:
+            payout.status === "failed"
+              ? (payout.error ?? "Dibatalkan, dana dikembalikan")
+              : `${payout.latencyMs ?? 0} ms · ${payout.txRef?.slice(0, 10) ?? ""}…`,
+          failed: payout.status === "failed",
+        });
+      }
+    }
+
+    return events.sort((a, b) => b.at - a.at).slice(0, 8);
+  }, [data, workers]);
+
+  async function topUp(amountRupiah: number) {
+    setBusy(amountRupiah);
+    setToast(null);
+    try {
+      const res = await fetch("/api/employer/topup", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ amountRupiah }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal mengisi saldo");
+      setToast({
+        kind: "ok",
+        text: `Float bertambah ${formatIDR(amountRupiah * 100)} · saldo ${formatIDR(json.floatSen)}`,
+      });
+      await refetch();
+    } catch (err) {
+      setToast({ kind: "bad", text: (err as Error).message });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function resetDemo() {
+    await fetch("/api/demo/reset", { method: "POST" });
+    setToast({ kind: "ok", text: "Demo direset ke kondisi awal." });
+    await refetch();
+  }
+
+  return (
+    <div className="page">
+      <nav className="nav">
+        <div className="wrap nav-inner">
+          <Link className="brand" href="/">
+            <span className="brand-mark">c</span>
+            cair
+          </Link>
+          <div className="nav-links">
+            <Link className="nav-link" href="/worker">
+              Tampilan pekerja
+            </Link>
+            <RailBadge rail={data?.rail} />
+          </div>
+        </div>
+      </nav>
+
+      <main className="wrap appbar">
+        <div className="appbar-row">
+          <div>
+            <div className="eyebrow">Konsol pemilik</div>
+            <div className="shop-name">{data?.employer.name ?? "Memuat…"}</div>
+            <div className="tiny">
+              {data?.employer.city ?? ""} · {workers.length} pekerja · tarif rata-rata{" "}
+              {formatIDR(avgRate)}/jam
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              className="btn btn-primary"
+              disabled={busy !== null}
+              onClick={() => topUp(500_000)}
+            >
+              {busy === 500_000 ? "Mengirim…" : "+ Rp 500.000"}
+            </button>
+            <button
+              className="btn btn-ghost"
+              disabled={busy !== null}
+              onClick={() => topUp(1_000_000)}
+            >
+              {busy === 1_000_000 ? "Mengirim…" : "+ Rp 1.000.000"}
+            </button>
+          </div>
+        </div>
+
+        <div className="stat-grid">
+          <div className="stat">
+            <div className="stat-label">Saldo float</div>
+            <div className="stat-value">{formatIDR(data?.floatSen ?? 0)}</div>
+            <div className="stat-hint">Terkunci untuk upah, bukan pinjaman</div>
+          </div>
+          <div className="stat">
+            <div className="stat-label">Sedang bekerja</div>
+            <div className="stat-value">
+              {data?.activeCount ?? 0}
+              <span style={{ fontSize: 16, color: "var(--ink-50)" }}> / {workers.length}</span>
+            </div>
+            <div className="stat-hint">Berjalan per detik</div>
+          </div>
+          <div className="stat">
+            <div className="stat-label">Dibayar hari ini</div>
+            <div className="stat-value">{formatIDR(data?.paidTodaySen ?? 0)}</div>
+            <div className="stat-hint">Semua penarikan + sisa shift</div>
+          </div>
+          <div className="stat">
+            <div className="stat-label">Biaya jaringan</div>
+            <div className="stat-value">Rp 0</div>
+            <div className="stat-hint">Fiber keysend, 0 biaya per gerakan</div>
+          </div>
+        </div>
+
+        {toast ? (
+          <div
+            className={`toast ${toast.kind === "ok" ? "toast-ok" : "toast-bad"}`}
+            style={{ marginTop: 16 }}
+            aria-live="polite"
+          >
+            {toast.text}
+          </div>
+        ) : null}
+        {error ? (
+          <div className="toast toast-bad" style={{ marginTop: 16 }}>
+            {error}
+          </div>
+        ) : null}
+
+        <div className="split">
+          <div className="card" style={{ overflow: "hidden" }}>
+            <div className="panel-head">
+              <div>
+                <div className="h3">Tim hari ini</div>
+                <div className="tiny">Klik nama untuk membuka tampilan pekerja</div>
+              </div>
+              <span className="badge">{workers.length} orang</span>
+            </div>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Pekerja</th>
+                  <th>Status</th>
+                  <th>Penghasilan shift</th>
+                  <th>Bisa ditarik</th>
+                </tr>
+              </thead>
+              <tbody>
+                {workers.map((state) => (
+                  <tr key={state.worker.id}>
+                    <td>
+                      <Link
+                        className="who"
+                        href={`/worker?w=${state.worker.id}`}
+                        style={{ textDecoration: "none", color: "inherit" }}
+                      >
+                        <span className="avatar">{state.worker.name.slice(0, 1)}</span>
+                        <span>
+                          <span className="who-name">{state.worker.name}</span>
+                          <span className="who-role" style={{ display: "block" }}>
+                            {state.worker.role}
+                          </span>
+                        </span>
+                      </Link>
+                    </td>
+                    <td>
+                      {state.shift ? (
+                        <span className="badge badge-mint">
+                          <span className="dot dot-live" />
+                          bekerja
+                        </span>
+                      ) : (
+                        <span className="badge">istirahat</span>
+                      )}
+                    </td>
+                    <td className="num">{formatIDR(state.accruedSen)}</td>
+                    <td className="num-mint">{formatIDR(state.availableSen)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="stack">
+            <div className="card" style={{ overflow: "hidden" }}>
+              <div className="panel-head">
+                <div className="h3">Arus kas</div>
+                <span className="tiny">terbaru</span>
+              </div>
+              <div className="feed">
+                {feed.length === 0 ? (
+                  <div className="feed-item">
+                    <span className="tiny">Belum ada pergerakan.</span>
+                  </div>
+                ) : (
+                  feed.map((event) => (
+                    <div className="feed-item" key={event.id}>
+                      <span
+                        className={`feed-icon ${
+                          event.direction === "in" ? "feed-icon-in" : "feed-icon-out"
+                        }`}
+                      >
+                        {event.direction === "in" ? "+" : "−"}
+                      </span>
+                      <span className="feed-main">
+                        <span className="feed-title" style={{ display: "block" }}>
+                          {event.title}
+                        </span>
+                        <span className="tiny">{event.sub}</span>
+                      </span>
+                      <span
+                        className="num"
+                        style={{
+                          marginLeft: "auto",
+                          color: event.failed ? "var(--coral)" : "var(--ink)",
+                          textDecoration: event.failed ? "line-through" : "none",
+                        }}
+                      >
+                        {formatIDR(event.amountSen)}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className={`health ${data?.health.ok === false ? "health-bad" : ""}`}>
+              <span className={`dot ${data?.health.ok === false ? "" : ""}`} />
+              {data?.health.ok === false
+                ? "Buku kas tidak seimbang — periksa sebelum demo."
+                : "Buku kas seimbang: float = isi saldo − pembayaran."}
+            </div>
+
+            <div className="note-strip">
+              <span className="dot" style={{ marginTop: 6 }} />
+              <div>
+                <strong>Why the float has to exist.</strong> Every payout is checked
+                against earned wages <em>and</em> against the funded float. A worker can
+                never withdraw money the shop has not set aside, so this never turns into
+                hidden credit.
+              </div>
+            </div>
+
+            <button className="btn btn-ghost btn-block" onClick={resetDemo}>
+              Reset demo
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <footer className="footer">
+        <div className="wrap row-between" style={{ flexWrap: "wrap" }}>
+          <span className="tiny">
+            Simulasi biaya: tarik tunai e-wallet Rp 2.500–6.500 per transaksi; Fiber keysend
+            Rp 0.
+          </span>
+          <span className="tiny">fnn v0.10.1 · CKB testnet</span>
+        </div>
+      </footer>
+    </div>
+  );
+}

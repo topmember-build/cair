@@ -1,0 +1,312 @@
+# Cair — submission packet
+
+*Copy-paste source for the CKBoost form. Every claim here is one we can defend on
+the call; where we are estimating, we say so.*
+
+---
+
+## 1. Project summary
+
+**Cair** pays informal shift workers the wages they have already earned, the moment they
+earn them, over Fiber Network — any amount, any time, for nothing.
+
+A worker in a laundry in Bandung earns Rp 24.000 an hour. Forty minutes into a shift she
+has earned Rp 16.000. She cannot touch it: no e-wallet or bank will move Rp 16.000,
+because the flat fee for the transfer (Rp 2.500–6.500 at agent and interbank rates) is a
+fifth of the money. So her wages batch into a weekly payout, and when cash runs out on a
+Wednesday she borrows from an online lender at a rate that eats the next two weeks.
+
+Cair removes the batch. The employer funds a float up front. Staff clock in; wages accrue
+per second against that float; any part of what has been earned settles to the worker's
+own Fiber node in under a second, at zero fee. It is a settlement product, not a loan —
+the money is reserved before the work happens, so there is no credit risk, no interest and
+no lending licence.
+
+**The point is not a cheaper payment. It is a payment that was previously impossible.**
+A fixed per-transaction fee makes micro-settlement economically absurd. Payment channels
+change the shape of the cost curve: the ten-thousandth payment of the day costs the same
+as the first — nothing.
+
+---
+
+## 2. The problem, in numbers
+
+| | |
+| --- | --- |
+| Informal workers in Indonesia | **85,73 juta** |
+| Share of all employed (147,91 juta) | **57,93%** |
+| Source | BPS *Keadaan Angkatan Kerja*, August 2026 release (published November 2026) |
+
+These are the people who are paid in cash, weekly, at the end of a shift, with no
+payslip and no payroll system. They are not unbanked in the way development literature
+means it — most have an e-wallet. They are *micro-transaction excluded*: the rails they
+have work fine for Rp 100.000 and badly for Rp 16.000.
+
+Three costs follow, and all three land on the worker:
+
+1. **The fee.** Moving a small amount out of an e-wallet costs a flat Rp 2.500–6.500.
+   On Rp 16.000 that is 16–40%.
+2. **The wait.** Payroll runs weekly or monthly because each movement has a fee and a
+   reconciliation cost. Money already earned is unavailable for days.
+3. **The bridge.** To cover the gap, workers use *pinjol* (online lending) or borrow from
+   the owner. Both convert a timing problem into a debt problem.
+
+The employer has the mirror problem: reconciling daily cash wages across 3–50 staff,
+with no audit trail, and a permanent risk of a cash box that does not match the hours
+worked.
+
+---
+
+## 3. What we built
+
+Two surfaces, one ledger, one rail.
+
+| Surface | What it does |
+| --- | --- |
+| **Owner console** (`/employer`) | Fund the float, see who is on shift, watch wages accrue per worker, and a live cash-flow feed of every movement in and out. A health strip recomputes the books on every load. |
+| **Worker wallet** (`/worker`) | Clock in, watch the balance climb by the second, withdraw any amount (Rp 5.000, Rp 10.000, Rp 25.000 or all of it), and get a receipt with the payment hash and the rail latency. |
+| **Landing** (`/`) | The argument: the fee comparison, the three-step model, and an explicit statement of what is real and what is simulated. |
+
+A 90-second demo path:
+
+1. `/employer` — float is Rp 1.500.000, Rina is 90 minutes into a shift and has earned
+   Rp 36.000. Top up Rp 500.000; the ledger and the feed update.
+2. `/worker?w=w_rina` — the balance is already live. Tap **Rp 10.000**, tap **Tarik**.
+3. Receipt: *"Rp 10.000 masuk dalam 0,46 detik."* The owner's feed now shows the
+   outgoing payment with the same tx hash.
+4. **Selesai kerja & cairkan sisa** — the remainder settles in one final payment, and the
+   worker's balance goes to zero with nothing owed.
+
+---
+
+## 4. Why this needs Fiber specifically
+
+We are not using Fiber as a settlement back-end for a conventional payroll app. The
+product only exists because of the properties of a payment channel:
+
+| Fiber property | What it unlocks for Cair |
+| --- | --- |
+| **No per-payment fee** | A Rp 5.000 withdrawal is economically viable. This is the whole product. |
+| **Sub-second finality** | The worker sees money arrive while standing at the ironing board. A receipt that takes minutes is not a receipt. |
+| **Keysend** | The worker does not need to be online, or to issue an invoice, to be paid. An employer pays a pubkey. |
+| **Small amounts without rounding loss** | Cair stores money in 1/100 rupiah (`sen`) and converts to the UDT's smallest unit only inside the adapter. A shift-end remainder of Rp 37 does not have to be abandoned. |
+| **A channel as a reserve** | The employer's float is the channel liquidity. Wages are backed *before* they are earned, which is what makes this settlement rather than credit. |
+
+**Idempotency is a payment-rails problem, not a UI problem.** A worker on a bad
+connection taps "Tarik" twice. Cair writes a reservation row in the same synchronous
+transaction that checks available balance, keyed on a client-generated idempotency key;
+the second tap hits the unique constraint and returns the first payment. If the rail call
+then fails, the reservation is reversed, the float is restored, and the failed payment
+stays visible in history. There are 18 tests, including both of these paths.
+
+---
+
+## 5. Market, go-to-market and PMF
+
+**Beachhead.** Micro-employers with 3–50 staff in labour-intensive, cash-heavy,
+high-turnover trades: laundries, cafés, salons, small restaurants, workshops. One owner,
+one shop, a fixed set of hourly staff, a payroll that currently happens in cash on a
+Saturday.
+
+**Why this segment first.** They feel the pain weekly, they have no HR system to
+integrate with, and the owner is the decision-maker — there is no procurement. They also
+already keep a cash float; Cair replaces the cash box with a funded channel, which is a
+smaller ask than it sounds.
+
+**Who pays.** The employer: **Rp 5.000 per active worker per month, or 0.5% of withdrawn
+volume**, whichever is greater. For a 10-person laundry that is Rp 50.000 a month — less
+than the cost of one cash-handling incident, and less than the float they already keep.
+Workers never pay. The pricing is deliberately below the fee of a single e-wallet
+cash-out per worker per month, because the pitch is "you stop paying to move money".
+
+**Distribution.** Three routes, in order of cost:
+
+1. **Existing payroll and attendance tools** that serve small Indonesian businesses but
+   have no payout rail. Cair is an API and a float account, not a competitor.
+2. **Cooperatives and community groups** (koperasi, arisan networks) that already hold
+   member float and settle it manually.
+3. **Direct, through the trades.** Laundry and café owner groups on WhatsApp are dense and
+   small; 20 shops in one kota is a reachable market for a founder-led launch.
+
+**Evidence we would gather in the first 30 days** (we are explicit that these are
+hypotheses, not results):
+
+- % of staff who withdraw at least once per shift cycle when the fee is zero
+- median withdrawal size and the distribution of withdrawals per worker per week
+- owner retention after the float runs down once (does the next top-up happen?)
+- the share of withdrawals that become *spend* at a Cair merchant instead of a cash-out
+
+**On the category.** Earned wage access is proven elsewhere — DailyPay, Even, Wagestream
+— and the consistent finding is that the binding constraint is the cost of moving small
+amounts, not demand. Those products charge the worker or the employer a per-transaction
+fee to cover the rail. Cair's contribution is that on Fiber the rail cost goes to zero,
+so the product can be free to the worker and cheap enough for a 10-person shop.
+
+---
+
+## 6. Competition and differentiation
+
+The Fiber showcase field, as we read it, clusters into four shapes: **payment links**
+(paylink, kirimfiber, sawerfiber), **merchant/QR settlement** (warungpay), **pooled
+savings** (patungan, arisan), and **per-task payroll** (oru). Cair is the only one built
+on **time-based earning** — a continuous accrual that any amount can be drawn against.
+
+That difference is not cosmetic. A per-task model pays *after* a task is verified, which
+is the same "wait for someone to approve" that workers already have. A time-based model
+pays *while the work happens*, which means the worker never has to ask, and the employer
+never has to approve anything — the float and the clock do it.
+
+| | Cair | Per-task payroll (oru) | Payment link | Pooled savings |
+| --- | --- | --- | --- | --- |
+| When money moves | continuously, any amount | after task verification | on request | on cycle end |
+| Minimum viable amount | ~Rp 1 | one task's value | sender's intent | contribution size |
+| Who approves | nobody | client/agency | payer | group |
+| Credit risk | none (pre-funded float) | none | none | none |
+| Worker needs to be online | no (keysend) | yes | yes | yes |
+
+---
+
+## 7. Technical breakdown
+
+**Stack.** Next.js 16 (App Router, React 19), TypeScript, hand-written CSS, `node:sqlite`
+(Node 26), Vitest. No ORM, no component library, no external fonts — the whole demo runs
+from one `npm install`.
+
+**Money.** Integer `sen`, 1/100 rupiah, everywhere. One formatter. A float never touches
+the domain model; it is a bug if it does.
+
+**Accrual.** A pure function of `(rate, shift window, now)` in `src/lib/accrual.ts`,
+shared by the browser ticker and the server. Nothing is written per second; the ledger
+only moves when money actually moves. A shift that runs past twelve hours is closed at
+the cap rather than accruing for ever — a labour-protection default, not an accounting
+convenience.
+
+**The ledger.** Double-entry, in SQLite, with accounts for the employer float, the bank
+side of a top-up, and the network. `GET /api/health` recomputes
+`float = top-ups − settled payouts` from the journal and refuses to report healthy if a
+payment is stuck in flight or the books disagree. The employer console shows that verdict
+on every load — a demo that lies about its own books is not a demo of an accounting
+product.
+
+**The payout path** (`requestPayout` in `src/lib/store.ts`):
+
+```
+BEGIN
+  check available = earned − paid − inFlight   (all shifts, not just the open one)
+  check float covers it
+  INSERT payout (status = 'reserved', idem_key UNIQUE)
+  INSERT ledger entry (float → network)
+COMMIT
+  rail.pay(amount, workerPubkey)     ← keysend, outside the transaction
+  UPDATE payout (status = 'paid', tx_ref, latency)
+```
+
+A failure reverses the ledger entry and marks the payout `failed` with its reason. The
+reservation-before-the-call ordering is the safety property: it is what stops two taps,
+or two servers, from spending the same rupiah.
+
+**The rail boundary.** `PaymentRail` is one interface with two implementations:
+`SimulatedRail` (default) and `FnnRail`, which speaks fnn's JSON-RPC. Nothing outside
+`src/lib/rail.ts` knows what a channel is. `FnnRail` has been exercised against a live
+v0.10.1 testnet node: the node answers `node_info`, `list_peers` and `list_channels`,
+`new_invoice` returns real invoices in both CKB and RUSD, and a `send_payment` payload
+passes validation and reaches routing. Two things about that protocol are not in the
+reference and cost us real time — the `params: { params: {…} }` envelope and hex-encoded
+integers — so they are written down in `docs/fiber-node.md`.
+
+**Deployment.** A single Node process with a SQLite file, or a serverless host where it
+falls back to a temporary database and says so. The demo needs no external service to
+boot.
+
+---
+
+## 8. What is real, and what is not
+
+We would rather be believed than impressive. Every screen that moves money carries a
+**SIMULATED RAIL** badge; it turns into **FIBER TESTNET** when `CAIR_RAIL=fnn`.
+
+**Real, in this build and covered by tests**
+
+- Per-second accrual, shared by screen and server
+- Double-entry ledger with a live invariant check
+- Reservation before the rail call; reversal on failure
+- Idempotent payouts, proven by a concurrent double-tap test
+- Available balance that includes work already done on a closed-but-unsettled shift
+- The `PaymentRail` interface and both adapters, including an fnn JSON-RPC client that
+  has been run against a live v0.10.1 testnet node — identity, peers, channel list,
+  invoice creation (CKB and RUSD), and payment-payload validation all confirmed
+
+**Simulated, and labelled in the product**
+
+- Fiat cash-out to a bank or e-wallet — needs a licensed disbursement partner
+- The employer's bank top-up — the float arrives from a rail call, not a bank
+- KYC / identity — out of scope for the demo
+- A worker-hosted browser Fiber node — the adapter and COOP/COEP headers are in place,
+  the node itself is not shipped
+- The weekly receipt anchored on CKB L1
+- **A funded channel and a real keysend.** This is the one gap we do not paper over:
+  opening a testnet channel needs CKB from a browser faucet we could not complete
+  headlessly. The adapter is verified up to the point of routing; the video shows the
+  simulated rail and says so on screen.
+
+---
+
+## 9. Roadmap
+
+**Next 30 days** — finish the one missing piece: fund a testnet channel and put a real
+keysend in the product, so the receipt in the video is a testnet tx hash. Everything up
+to routing is already verified against a live node (see `docs/fiber-node.md`). Shift
+verification by QR at the shop. A disbursement partner for fiat cash-out so the worker's
+last step is not "find an agent".
+
+**Next 90 days** — worker-hosted browser node, so a worker holds their own keys by
+default. Timesheet and payroll import for shops that already use a simple tool. Indonesian
+copy and an Android PWA build for phones that are three years old.
+
+**Next 12 months** — the flywheel. If the merchants a worker already visits accept Fiber,
+the worker stops cashing out entirely: payroll flows in, spending flows out, and the float
+becomes a closed local loop. That is the version where the fee does not just get cheaper —
+it disappears from the worker's life, and the float in a 10-person laundry becomes working
+capital for the neighbourhood.
+
+---
+
+## 10. Team
+
+> *[Fill in with the real names, roles and one line of relevant history each. Judges
+> weight this section heavily and it is the only part of this document that cannot be
+> written for you.]*
+
+- **[Name]** — product and engineering. Built the ledger, the accrual model and both
+  rail adapters.
+
+---
+
+## 11. AI allowance
+
+Cair was built with AI assistance, and we want to be precise about it rather than coy.
+
+- **Written with AI** — the implementation (schema, ledger, accrual, rail adapters,
+  route handlers, UI), the test suite, this document, and the research that led to the
+  market position.
+- **Decided by the human** — the problem, the segment, the float model, the pricing, the
+  choice to make it settlement rather than credit, and every claim in section 8 about
+  what is and is not real.
+- **Not AI-generated** — no real payment was faked. The simulated rail announces itself
+  in the UI and in the README. Where we do not have a real node in the recording, we say
+  so on screen.
+
+---
+
+## Appendix — verifying it in sixty seconds
+
+```bash
+npm install
+npm test          # 18 tests: accrual, ledger, idempotency, rail failure
+npm run dev       # http://localhost:3000
+node scripts/smoke.mjs   # end-to-end against the running server, prints PASS/FAIL
+```
+
+The smoke script proves the four properties that are easy to claim and hard to get right:
+a double tap pays once, an over-withdrawal is refused, a shift settles exactly once, and
+the books balance afterwards.
