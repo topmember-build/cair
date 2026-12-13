@@ -35,7 +35,7 @@ export default async function Home() {
       <header className="hero">
         <div className="wrap hero-grid">
           <div>
-            <div className="eyebrow">Show Me the Use Case · Fiber Network</div>
+            <div className="eyebrow">Show Me the Use Case / Fiber Network</div>
             <h1 className="h1">
               Gaji yang cair
               <br />
@@ -110,7 +110,7 @@ export default async function Home() {
         </h2>
         <div className="steps">
           <div className="step">
-            <div className="step-n">01 · FLOAT</div>
+            <div className="step-n">01 / FLOAT</div>
             <h3>Pemilik mengisi saldo</h3>
             <p>
               The employer funds the float once, over a Fiber channel. Wages are reserved
@@ -119,7 +119,7 @@ export default async function Home() {
             </p>
           </div>
           <div className="step">
-            <div className="step-n">02 · ACCRUAL</div>
+            <div className="step-n">02 / ACCRUAL</div>
             <h3>Pekerja mulai kerja</h3>
             <p>
               Clock in at the shop. Earnings accrue per second from one pure function used
@@ -128,7 +128,7 @@ export default async function Home() {
             </p>
           </div>
           <div className="step">
-            <div className="step-n">03 · SETTLE</div>
+            <div className="step-n">03 / SETTLE</div>
             <h3>Tarik, atau tunggu selesai</h3>
             <p>
               Withdraw any amount at any time, or let the end of the shift settle the
@@ -190,12 +190,12 @@ export default async function Home() {
       <footer className="footer">
         <div className="wrap row-between" style={{ flexWrap: "wrap" }}>
           <div>
-            <strong style={{ color: "var(--ink)" }}>cair</strong> · earned wage, streaming
-            to the minute · built for the Fiber Network Product Hackathon
+            <strong style={{ color: "var(--ink)" }}>cair</strong>, earned wage streaming
+            to the minute. Built for the Fiber Network Product Hackathon
           </div>
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
             <RailBadge rail={rail} />
-            <span className="tiny">fnn v0.10.1 · CKB testnet</span>
+            <span className="tiny">fnn v0.10.1 / CKB testnet</span>
           </div>
         </div>
       </footer>

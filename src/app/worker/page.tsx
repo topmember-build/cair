@@ -78,7 +78,7 @@ export default function WorkerPage() {
       const payout = json.payout as Payout;
       setToast({
         kind: "ok",
-        text: `${formatIDR(payout.amountSen)} masuk dalam ${((payout.latencyMs ?? 0) / 1000).toFixed(2)} detik · biaya Rp 0 (di agen: Rp 5.000)`,
+        text: `${formatIDR(payout.amountSen)} masuk dalam ${((payout.latencyMs ?? 0) / 1000).toFixed(2)}. Biaya Rp 0 (di agen: Rp 5.000)`,
       });
       setSelected(null);
       await refetch();
@@ -173,7 +173,7 @@ export default function WorkerPage() {
             >
               {(boot?.workers ?? []).map((worker) => (
                 <option key={worker.id} value={worker.id}>
-                  {worker.name} · {worker.role}
+                  {worker.name} ({worker.role})
                 </option>
               ))}
             </select>
@@ -187,7 +187,7 @@ export default function WorkerPage() {
             <dt>Sudah diterima</dt>
             <dd>{formatIDR(data?.paidSen ?? 0)}</dd>
             <dt>Biaya tarik</dt>
-            <dd>Rp 0 · tanpa minimum</dd>
+            <dd>Rp 0, tanpa minimum</dd>
           </dl>
 
           {error ? (
@@ -203,9 +203,9 @@ export default function WorkerPage() {
               <div className="phone-person">
                 <div className="phone-avatar">{initials}</div>
                 <div>
-                  <div className="phone-name">{data?.worker.name ?? "Memuat…"}</div>
+                  <div className="phone-name">{data?.worker.name ?? "Memuat..."}</div>
                   <div className="phone-role">
-                    {data?.worker.role ?? ""} · {formatIDR(rate)}/jam
+                    {data?.worker.role ?? ""} / {formatIDR(rate)}/jam
                   </div>
                 </div>
                 <div style={{ marginLeft: "auto" }}>
@@ -230,7 +230,7 @@ export default function WorkerPage() {
               <div className="rate-line">
                 <span className="dot dot-live" />
                 <span>
-                  naik ± Rp {((rate / 100) / 3600).toFixed(1)} per detik · sudah diterima{" "}
+                  naik sekitar Rp {((rate / 100) / 3600).toFixed(1)} per detik, sudah diterima{" "}
                   {formatIDR(data?.paidSen ?? 0)}
                 </span>
               </div>
@@ -267,13 +267,13 @@ export default function WorkerPage() {
                   disabled={!canWithdraw || amount <= 0}
                   onClick={withdraw}
                 >
-                  {busy ? "Mengirim…" : `Tarik ${formatIDR(amount)}`}
+                  {busy ? "Mengirim..." : `Tarik ${formatIDR(amount)}`}
                 </button>
               ) : null}
 
               <div className="phone-note">
                 {shift
-                  ? "Masuk ke dompetmu dalam < 1 detik · biaya Rp 0"
+                  ? "Masuk ke dompetmu dalam < 1 detik, biaya Rp 0"
                   : available > 0
                     ? "Sisa upah shift sebelumnya masih bisa ditarik"
                     : "Mulai shift untuk menghitung penghasilan per detik"}
@@ -324,16 +324,16 @@ export default function WorkerPage() {
                           {item.status === "failed" ? "Gagal" : formatIDR(item.amountSen)}
                         </span>
                         <span className="hist-meta">
-                          {item.kind === "settle" ? "Sisa shift" : "Tarik manual"} ·{" "}
+                          {item.kind === "settle" ? "Sisa shift" : "Tarik manual"} /{" "}
                           {new Date(item.createdAt).toLocaleTimeString("id-ID", {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
-                          {item.latencyMs ? ` · ${(item.latencyMs / 1000).toFixed(2)}s` : ""}
+                          {item.latencyMs ? ` / ${(item.latencyMs / 1000).toFixed(2)}s` : ""}
                         </span>
                       </div>
                       <span className="mono muted">
-                        {item.txRef ? `${item.txRef.slice(0, 8)}…` : "menunggu"}
+                        {item.txRef ? `${item.txRef.slice(0, 8)}...` : "menunggu"}
                       </span>
                     </div>
                   ))

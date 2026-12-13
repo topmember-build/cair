@@ -40,10 +40,10 @@ npm run rail:check
 Expected output (this is the real one from our run):
 
 ```
-  node_info      ✓ {"version":"0.10.1","pubkey":"029db965…","channel_count":"0x0"}
-  udt assets     · RUSD
-  list_channels  ✓ {"channels":[]}
-  list_peers     ✓ {"peers":[]}
+  node_info      OK {"version":"0.10.1","pubkey":"029db965...","channel_count":"0x0"}
+  udt assets     OK RUSD
+  list_channels  OK {"channels":[]}
+  list_peers     OK {"peers":[]}
 ```
 
 ## What we learned the hard way
@@ -52,7 +52,7 @@ Three things that are not obvious from the RPC reference, and that would have
 cost hours of guessing. All three are encoded in `src/lib/rail.ts`.
 
 1. **The envelope is one level deeper than JSON-RPC.** fnn takes named
-   parameters as `params: { params: { …fields } }`. A flat object fails with
+   parameters as `params: { params: { ...fields } }`. A flat object fails with
    `missing field 'params'`. This is true for `send_payment`, `new_invoice` and
    `list_channels`, and harmless for `node_info`.
 
@@ -92,7 +92,7 @@ new addresses during our attempt. Opening a channel needs roughly 100-200 CKB
 of testnet capacity, and a UDT channel also needs RUSD.
 
 Until then the product runs on `SimulatedRail` and says so on every screen.
-`CAIR_RAIL=fnn` will show **FIBER · NO CHANNEL** rather than pretending a
+`CAIR_RAIL=fnn` will show **FIBER / NO CHANNEL** rather than pretending a
 payment went through.
 
 ## Next step to close the gap
@@ -103,7 +103,7 @@ Two local nodes, one channel, one keysend:
 # node B on different ports
 CAIR... # second data dir, rpc 8237, p2p 8238, its own ckb/key
 
-# connect and open from A → B
+# connect and open from A -> B
 fnn-cli peer connect_peer --address "/ip4/127.0.0.1/tcp/8238/p2p/<B peer id>"
 fnn-cli channel open_channel --pubkey <B pubkey> --funding-amount 0x2540be400 --public false
 

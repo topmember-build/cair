@@ -58,7 +58,7 @@ export default function EmployerPage() {
           topup.txRef === "0xseed"
             ? "Saldo awal demo"
             : topup.txRef
-              ? `Fiber · ${topup.txRef.slice(0, 10)}…`
+              ? `Fiber / ${topup.txRef.slice(0, 10)}...`
               : "Fiber",
       });
     }
@@ -73,11 +73,11 @@ export default function EmployerPage() {
           title:
             payout.status === "failed"
               ? `Gagal bayar ${state.worker.name}`
-              : `${payout.kind === "settle" ? "Sisa shift" : "Tarik"} · ${state.worker.name}`,
+              : `${payout.kind === "settle" ? "Sisa shift" : "Tarik"} / ${state.worker.name}`,
           sub:
             payout.status === "failed"
               ? (payout.error ?? "Dibatalkan, dana dikembalikan")
-              : `${payout.latencyMs ?? 0} ms · ${payout.txRef?.slice(0, 10) ?? ""}…`,
+              : `${payout.latencyMs ?? 0} ms / ${payout.txRef?.slice(0, 10) ?? ""}...`,
           failed: payout.status === "failed",
         });
       }
@@ -99,7 +99,7 @@ export default function EmployerPage() {
       if (!res.ok) throw new Error(json?.error?.message ?? "Gagal mengisi saldo");
       setToast({
         kind: "ok",
-        text: `Float bertambah ${formatIDR(amountRupiah * 100)} · saldo ${formatIDR(json.floatSen)}`,
+        text: `Float bertambah ${formatIDR(amountRupiah * 100)}. Saldo ${formatIDR(json.floatSen)}`,
       });
       await refetch();
     } catch (err) {
@@ -136,10 +136,10 @@ export default function EmployerPage() {
         <div className="appbar-row">
           <div>
             <div className="eyebrow">Konsol pemilik</div>
-            <div className="shop-name">{data?.employer.name ?? "Memuat…"}</div>
+            <div className="shop-name">{data?.employer.name ?? "Memuat..."}</div>
             <div className="tiny">
-              {data?.employer.city ?? ""} · {workers.length} pekerja · tarif rata-rata{" "}
-              {formatIDR(avgRate)}/jam
+              {data?.employer.city ? `${data.employer.city}, ` : ""}
+              {workers.length} pekerja, tarif rata-rata {formatIDR(avgRate)}/jam
             </div>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -148,14 +148,14 @@ export default function EmployerPage() {
               disabled={busy !== null}
               onClick={() => topUp(500_000)}
             >
-              {busy === 500_000 ? "Mengirim…" : "+ Rp 500.000"}
+              {busy === 500_000 ? "Mengirim..." : "+ Rp 500.000"}
             </button>
             <button
               className="btn btn-ghost"
               disabled={busy !== null}
               onClick={() => topUp(1_000_000)}
             >
-              {busy === 1_000_000 ? "Mengirim…" : "+ Rp 1.000.000"}
+              {busy === 1_000_000 ? "Mengirim..." : "+ Rp 1.000.000"}
             </button>
           </div>
         </div>
@@ -328,7 +328,7 @@ export default function EmployerPage() {
             Simulasi biaya: tarik tunai e-wallet Rp 2.500-6.500 per transaksi; Fiber keysend
             Rp 0.
           </span>
-          <span className="tiny">fnn v0.10.1 · CKB testnet</span>
+          <span className="tiny">fnn v0.10.1 / CKB testnet</span>
         </div>
       </footer>
     </div>

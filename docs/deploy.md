@@ -12,21 +12,22 @@ npm start          # http://localhost:3000
 
 ## Vercel (what we used)
 
-1. **Import the repo.** <https://vercel.com/new> → `topmember-build/cair` →
-   Framework preset *Next.js* is detected. Leave build and output settings alone.
+1. **Import the repo.** Open <https://vercel.com/new> and choose
+   `topmember-build/cair`. Framework preset *Next.js* is detected. Leave build and
+   output settings alone.
 2. **Node version.** `package.json` pins `"engines": { "node": "24.x" }`. Node 24 is
    the first LTS where `node:sqlite` runs without a flag; on Node 22 the app would
    fail at import with `ERR_UNKNOWN_BUILTIN_MODULE`. If the project was created
-   before this pin, set *Settings → General → Node.js Version* to 24.x and redeploy.
-3. **Region.** *Settings → Functions → Region* → Singapore (`sin1`) is the sensible
-   choice for an Indonesian product; the default US region adds ~200 ms to every
-   request for no reason.
+   before this pin, set *Settings > General > Node.js Version* to 24.x and redeploy.
+3. **Region.** Choose Singapore (`sin1`) under *Settings > Functions > Region*; that is
+   the sensible choice for an Indonesian product, and the default US region adds
+   ~200 ms to every request for no reason.
 4. **Environment variables.** None are required. The defaults are:
 
    | Variable | Default | Meaning |
    | --- | --- | --- |
    | `CAIR_RAIL` | `simulated` | `fnn` switches to a real node; the UI badge changes with it |
-   | `CAIR_DB` | `.data/cair.db` → temp dir → memory | where the ledger lives |
+   | `CAIR_DB` | `.data/cair.db`, then the temp dir, then memory | where the ledger lives |
    | `FNN_RPC_URL` | `http://127.0.0.1:8227` | only read when `CAIR_RAIL=fnn` |
    | `FNN_ASSET` | `ckb` | `RUSD` settles wages in the testnet stablecoin |
 

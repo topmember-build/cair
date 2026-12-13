@@ -31,14 +31,14 @@ function hex(value: number): string {
 
 function show(label: string, answer: RpcAnswer, keep?: string[]): unknown {
   if (answer.error) {
-    console.log(`  ${label.padEnd(14)} ✗ ${answer.error.message} ${JSON.stringify(answer.error.data ?? "")}`);
+    console.log(`  ${label.padEnd(14)} ERR ${answer.error.message} ${JSON.stringify(answer.error.data ?? "")}`);
     return null;
   }
   const result = answer.result as Record<string, unknown>;
   const picked = keep
     ? Object.fromEntries(keep.filter((k) => k in result).map((k) => [k, result[k]]))
     : result;
-  console.log(`  ${label.padEnd(14)} ✓ ${JSON.stringify(picked)}`);
+  console.log(`  ${label.padEnd(14)} OK ${JSON.stringify(picked)}`);
   return result;
 }
 
@@ -56,7 +56,7 @@ async function main() {
   if (node) {
     const udt = (node.udt_cfg_infos as Array<{ name: string; script: unknown }> | undefined) ?? [];
     if (udt.length > 0) {
-      console.log(`  udt assets     · ${udt.map((u) => u.name).join(", ")}`);
+      console.log(`  udt assets     OK ${udt.map((u) => u.name).join(", ")}`);
     }
   }
 
@@ -80,11 +80,11 @@ async function main() {
       const accepted = /route|path|channel|liquidity|capacity|insufficient/i.test(message);
       console.log(
         accepted
-          ? `  ✓ payload accepted by the node (rejected for routing: ${message})`
-          : `  ✗ payload rejected: ${message}`,
+          ? `  OK payload accepted by the node (rejected for routing: ${message})`
+          : `  ERR payload rejected: ${message}`,
       );
     } else {
-      console.log(`  ✓ payload accepted, route found: ${JSON.stringify(answer.result)}`);
+      console.log(`  OK payload accepted, route found: ${JSON.stringify(answer.result)}`);
     }
   } else {
     console.log("\nTip: npm run rail:check -- --pay <pubkey> 1000");

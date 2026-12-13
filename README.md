@@ -57,25 +57,28 @@ We would rather be believed than impressive.
 | The `PaymentRail` boundary, and an fnn adapter verified against a live v0.10.1 testnet node (RPC identity, peers, invoice creation, payment payload validation) | A funded channel and a real keysend, which needs testnet CKB |
 
 The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
-`CAIR_RAIL=fnn` it reports what the node actually says: **FIBER TESTNET · n CHANNELS**,
-**FIBER · NO CHANNEL**, or **FIBER UNREACHABLE**.
+`CAIR_RAIL=fnn` it reports what the node actually says: **FIBER TESTNET / n CHANNELS**,
+**FIBER / NO CHANNEL**, or **FIBER UNREACHABLE**.
 
 ---
 
 ## How Fiber is used
 
 ```
- employer console ──┐
-                    │  float deposit (invoice paid to the hub)
-                    ▼
-              ┌───────────────┐        keysend (any amount, any time)
-   hub node   │  fnn v0.10.1  │ ──────────────────────────────►  worker's node
-   (VPS)      │  + ledger     │        shift-end settlement (MPP-ready)
-              └───────────────┘
-                    ▲
-                    │  WSS P2P  (browser node, COOP/COEP set in next.config.ts)
-                    │
-              worker wallet (PWA)
+   employer console
+        |
+        |  float deposit: an invoice the employer's side pays
+        v
+   +---------------------------+
+   | hub node: fnn v0.10.1     |
+   | + double-entry ledger     |
+   +---------------------------+
+        |
+        |  keysend, any amount, any time
+        |  shift-end settlement (MPP-ready)
+        v
+   worker's node
+   worker wallet (PWA), WSS P2P with COOP/COEP set in next.config.ts
 ```
 
 * **Channels**: the employer's float lives on a channel to the hub. The float is the
@@ -96,7 +99,7 @@ disagrees with us, exactly one file changes.
 `node_info` / `list_peers` / `list_channels` answer, `new_invoice` creates real CKB and
 RUSD invoices, and the `send_payment` payload passes the node's validation (it reaches
 routing, which then refuses because the node has no funded channel yet). The exact
-envelope quirks (`params: { params: {…} }`, every integer as a hex string) are written
+envelope quirks (`params: { params: {...} }`, every integer as a hex string) are written
 down in [`docs/fiber-node.md`](docs/fiber-node.md) so nobody has to rediscover them.
 
 What is **not** done: a funded channel and a real keysend, which need testnet CKB from a
@@ -158,7 +161,7 @@ src/
     page.tsx                 landing
     employer/page.tsx        owner console
     worker/page.tsx          worker wallet
-    api/…                    route handlers (bootstrap, employer, worker, health, reset)
+    api/...                  route handlers (bootstrap, employer, worker, health, reset)
   components/RailBadge.tsx   the honesty switch
   lib/
     money.ts                 integer sen, formatting

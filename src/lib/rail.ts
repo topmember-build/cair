@@ -277,7 +277,7 @@ export class FnnRail implements PaymentRail {
         reachable: true,
         nodeId: info.pubkey ?? this.hubPubkey,
         channelCount: fromHex(info.channel_count),
-        note: `${info.node_name ?? "fnn"} ${info.version ?? ""} · ${fromHex(info.peers_count)} peers at ${this.rpcUrl}`,
+        note: `${info.node_name ?? "fnn"} ${info.version ?? ""}, ${fromHex(info.peers_count)} peers at ${this.rpcUrl}`,
       };
     } catch (error) {
       return {

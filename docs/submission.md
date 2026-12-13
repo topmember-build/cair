@@ -26,8 +26,8 @@ A fixed per-transaction fee makes micro-settlement economically absurd. Payment 
 change the shape of the cost curve: the ten-thousandth payment of the day costs the same
 as the first: nothing.
 
-**Try it.** Code: <https://github.com/topmember-build/cair> · Live demo:
-`https://<vercel-url>`: open `/employer` and `/worker`. No login, no setup: the demo
+**Try it.** Code: <https://github.com/topmember-build/cair>. Live demo:
+`https://<vercel-url>`. Open `/employer` and `/worker`. No login, no setup: the demo
 opens on a funded shop with a worker already mid-shift.
 
 ---
@@ -107,7 +107,7 @@ stays visible in history. There are 18 tests, including both of these paths.
 ## 5. Market, go-to-market and PMF
 
 **Beachhead.** Micro-employers with 3-50 staff in labour-intensive, cash-heavy,
-high-turnover trades: laundries, cafés, salons, small restaurants, workshops. One owner,
+high-turnover trades: laundries, cafes, salons, small restaurants, workshops. One owner,
 one shop, a fixed set of hourly staff, a payroll that currently happens in cash on a
 Saturday.
 
@@ -128,7 +128,7 @@ cash-out per worker per month, because the pitch is "you stop paying to move mon
    have no payout rail. Cair is an API and a float account, not a competitor.
 2. **Cooperatives and community groups** (koperasi, arisan networks) that already hold
    member float and settle it manually.
-3. **Direct, through the trades.** Laundry and café owner groups on WhatsApp are dense and
+3. **Direct, through the trades.** Laundry and cafe owner groups on WhatsApp are dense and
    small; 20 shops in one kota is a reachable market for a founder-led launch.
 
 **Evidence we would gather in the first 30 days** (we are explicit that these are
@@ -198,9 +198,9 @@ BEGIN
   check available = earned - paid - inFlight   (all shifts, not just the open one)
   check float covers it
   INSERT payout (status = 'reserved', idem_key UNIQUE)
-  INSERT ledger entry (float → network)
+  INSERT ledger entry (float -> network)
 COMMIT
-  rail.pay(amount, workerPubkey)     ← keysend, outside the transaction
+  rail.pay(amount, workerPubkey)     <- keysend, outside the transaction
   UPDATE payout (status = 'paid', tx_ref, latency)
 ```
 
@@ -214,7 +214,7 @@ or two servers, from spending the same rupiah.
 v0.10.1 testnet node: the node answers `node_info`, `list_peers` and `list_channels`,
 `new_invoice` returns real invoices in both CKB and RUSD, and a `send_payment` payload
 passes validation and reaches routing. Two things about that protocol are not in the
-reference and cost us real time (the `params: { params: {…} }` envelope and hex-encoded
+reference and cost us real time (the `params: { params: {...} }` envelope and hex-encoded
 integers), so they are written down in `docs/fiber-node.md`.
 
 **Deployment.** A single Node process with a SQLite file, or a serverless host where it

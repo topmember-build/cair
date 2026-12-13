@@ -39,7 +39,7 @@ export function RailBadge({ rail }: { rail?: RailSummary | null }) {
     return (
       <span className="badge badge-amber" title={rail.note}>
         <span className="dot dot-amber" />
-        FIBER · NO CHANNEL
+        FIBER / NO CHANNEL
       </span>
     );
   }
@@ -47,7 +47,7 @@ export function RailBadge({ rail }: { rail?: RailSummary | null }) {
   return (
     <span className="badge badge-mint" title={rail.note}>
       <span className="dot" />
-      FIBER TESTNET · {rail.channelCount}
+      FIBER TESTNET / {rail.channelCount}
       {rail.channelCount === 1 ? " CHANNEL" : " CHANNELS"}
     </span>
   );
