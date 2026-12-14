@@ -9,6 +9,13 @@ be honest third.** The hosted demo is simulated. This footage is a local build
 against `fnn 0.10.1` on CKB testnet, one direct channel. The video says both, on
 screen, twice.
 
+Every shot moves. The cards are rendered frame by frame at 3840x2160 with their
+animations stepped from a paused clock, so counters, bars and typing land on
+exact frames. Every camera move is applied on that same 4K canvas and then
+downsampled to 1080p with lanczos, which keeps a slow push from stepping one
+output pixel at a time. The grade is a small contrast and saturation lift plus a
+light grain over the whole cut.
+
 ## The cut
 
 | In | Out | On screen | What it proves |
@@ -60,7 +67,7 @@ runs long, drop the bracketed words.
 - Effects on the cut: whooshes at each scene change, a click on the 10.000 chip
   and on Tarik, a chime when the receipt lands, type ticks on the hash, key ticks
   in the terminal, a low hit under the proof card and the end card.
-- Delivered at -20.7 LUFS integrated, -6 dBFS true peak, so a voiceover can sit
+- Delivered at -21.0 LUFS integrated, -6.6 dBFS true peak, so a voiceover can sit
   on top without clipping. Pull the bed to about 20% under the voice.
 
 ## Do not
