@@ -385,7 +385,9 @@ export default function WorkerPage() {
                 </svg>
               </div>
               <div>
-                <div className="eyebrow">Pembayaran Fiber terkirim</div>
+                <div className="eyebrow">
+                  {isRealRail ? "Pembayaran Fiber terkirim" : "Pembayaran simulasi terkirim"}
+                </div>
                 <div className="receipt-title" id="receipt-title">
                   {formatIDR(receipt.amountSen)}
                 </div>
