@@ -29,7 +29,7 @@ and remember one number.
 | 0:34 | Switch to `/worker?w=w_rina` | "This is Rina's phone. She is on shift, and her balance is already moving, every second, from the same function the server uses." |
 | 0:42 | Let the counter tick. Point at the per-second line | "Six point seven rupiah a second. Not a projection: money she has already earned." |
 | 0:50 | Tap **Rp 10.000**, tap **Tarik** | "She takes ten thousand. Right now. Mid-shift, without asking anyone." |
-| 0:55 | Receipt: *Rp 10.000 masuk dalam 0,46 detik. Biaya Rp 0* | "Under half a second. Zero fee. At an agent, that same withdrawal costs five thousand rupiah, half of what she just moved." |
+| 0:55 | Receipt: *Rp 10.000 masuk di bawah 1 detik. Biaya Rp 0* | "Under a second. Zero fee. At an agent, that same withdrawal costs five thousand rupiah, half of what she just moved." |
 | 1:02 | Cut to `/employer`, feed shows the same tx | "The owner sees the same payment, with the same hash. The books recompute themselves on every load: float equals top-ups minus payouts." |
 | 1:10 | Worker screen: **Selesai kerja & cairkan sisa** | "At the end of the shift the remainder settles in one final payment. Nothing is held back, nothing is owed." |
 | 1:17 | Terminal: `npm run rail:check`; `list_channels` shows `ChannelReady` | "This is not a mock-up rail. A real Fiber node, v0.10.1 on CKB testnet, with a funded channel to the worker's node." |
