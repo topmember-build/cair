@@ -87,5 +87,6 @@ expected on Vercel and means the shop reseeds on a new instance.
 - Put the URL in `docs/submission.md` and in the CKBoost form.
 - Record the video against the **deployed** URL if the laptop is not on the same
   screen as the judge; otherwise record locally, where timings are predictable.
-- Leave `CAIR_RAIL=simulated` unless a funded channel exists. The badge is the
-  product's honesty mechanism; do not hide it in the edit.
+- Keep `CAIR_RAIL=simulated` on this host. No Fiber node is reachable from Vercel; the
+  real keysend proof was run locally and is recorded in `docs/fiber-proof.md`. The badge
+  is the product's honesty mechanism; do not hide it in the edit.

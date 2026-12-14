@@ -1,0 +1,56 @@
+{
+  "recorded_at": "2026-12-14T07:05:00Z",
+  "chain": "ckb-testnet",
+  "chain_hash": "0x10639e0895502b5688a6be8cf69460d76541bfa4821629d86d62ba0aae3f9606",
+  "funding_tx": "0x3f4699ae5d8a936693085e32b1683dfc4533454b9eb1b3b4cba6750930b60ab2",
+  "funding_output_index": 0,
+  "funding_output_capacity_ckb": 600,
+  "contributions_ckb": {
+    "node_a_hub": 500,
+    "node_b_worker": 100
+  },
+  "reserved_per_side_ckb": 100,
+  "spendable_ckb": {
+    "node_a_hub": 400,
+    "node_b_worker": 0
+  },
+  "channel_id": "0xbab81cbd1a1d6e414a402184dd716d0fbc8f887aec8377d1b78a7b1d35f19144",
+  "channel_outpoint": "0x3f4699ae5d8a936693085e32b1683dfc4533454b9eb1b3b4cba6750930b60ab200000000",
+  "state": "ChannelReady",
+  "is_public": false,
+  "is_one_way": false,
+  "node_a": {
+    "pubkey": "029db965c4aed581685156ae9daa2f92a14719114c04acf05c32d1a49b9da0bea0",
+    "rpc": "http://127.0.0.1:8227",
+    "p2p_port": 8228,
+    "is_acceptor": false,
+    "channel_outpoint": "0x3f4699ae5d8a936693085e32b1683dfc4533454b9eb1b3b4cba6750930b60ab200000000",
+    "local_balance": "0x9502f9000",
+    "remote_balance": "0x0",
+    "latest_commitment_transaction_hash": "0xa1df459daef6c10cf99ed7551027f611cb5a45835a21f594c60336895648c924",
+    "created_at": "0x1a27358865f"
+  },
+  "node_b": {
+    "pubkey": "024bd7208406f222c8e7c9c747eafb3e826d8f35fab343e4085af9355accb05563",
+    "rpc": "http://127.0.0.1:8237",
+    "p2p_port": 8238,
+    "is_acceptor": true,
+    "channel_outpoint": "0x3f4699ae5d8a936693085e32b1683dfc4533454b9eb1b3b4cba6750930b60ab200000000",
+    "local_balance": "0x0",
+    "remote_balance": "0x9502f9000",
+    "latest_commitment_transaction_hash": "0xb6e78206704dae9002a38fd4fc12625c18aa00d3b92403511388295dd401db2d",
+    "created_at": "0x1a27358866d"
+  },
+  "balances_at_channel_ready_decimal": {
+    "node_a_local_shannons": 40000000000,
+    "node_a_local_ckb": 400,
+    "node_b_local_shannons": 0,
+    "node_b_local_ckb": 0
+  },
+  "registry_notes": {
+    "auto_accept_min_ckb_funding_amount": "0x2540be400",
+    "auto_accept_channel_ckb_funding_amount": "0x2540be400",
+    "tlc_fee_proportional_millionths": "0x3e8",
+    "tlc_expiry_delta": "0xdbba00"
+  }
+}

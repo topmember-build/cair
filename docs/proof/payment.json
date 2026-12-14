@@ -1,0 +1,90 @@
+{
+  "recorded_at": "2026-12-14T07:03:05.391Z",
+  "app": "http://127.0.0.1:3000",
+  "rail": {
+    "kind": "fnn",
+    "reachable": true,
+    "rpc": "http://127.0.0.1:8227",
+    "node_id": "029db965c4aed581685156ae9daa2f92a14719114c04acf05c32d1a49b9da0bea0",
+    "channel_count": 1,
+    "fnn_version": "0.10.1",
+    "peer_count": 6
+  },
+  "request": {
+    "method": "POST",
+    "path": "/api/worker/w_rina/payout",
+    "body": {
+      "amountSen": 2500000,
+      "idempotencyKey": "proof-<timestamp>"
+    }
+  },
+  "get_payment": {
+    "payment_hash": "0x25c3cc00f67e71af3f7a690227aa43240e2cdc0cb80c2333721d2e3820949b2f",
+    "status": "Success",
+    "created_at": "0x1a2735cb4f4",
+    "last_updated_at": "0x1a2735cb521",
+    "failed_error": null,
+    "fee": "0x0",
+    "custom_records": null
+  },
+  "payout_row": {
+    "id": "1c4a9349-8e1e-498d-9f83-422711d51168",
+    "workerId": "w_rina",
+    "employerId": "emp_sari",
+    "amountSen": 2500000,
+    "kind": "manual",
+    "status": "paid",
+    "txRef": "0x25c3cc00f67e71af3f7a690227aa43240e2cdc0cb80c2333721d2e3820949b2f",
+    "latencyMs": 144,
+    "error": null,
+    "createdAt": 1797231785198
+  },
+  "worker_after": {
+    "paidSen": 2500000,
+    "inFlightSen": 0,
+    "availableSen": 1100147,
+    "history_count": 1
+  },
+  "health": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "float = top-ups - payouts (Bu Sari Laundry)",
+        "ok": true,
+        "detail": "expected 147500000, ledger says 147500000"
+      },
+      {
+        "name": "float is not negative (Bu Sari Laundry)",
+        "ok": true,
+        "detail": "float 147500000"
+      },
+      {
+        "name": "no payment stuck in flight",
+        "ok": true,
+        "detail": "0 in flight"
+      }
+    ],
+    "database": "file"
+  },
+  "channel_balances": {
+    "unit": "shannons",
+    "node_a_local": {
+      "at_channel_ready": 40000000000,
+      "after_smoke_test": 39999990000,
+      "after_demo_payment": 39997490000
+    },
+    "node_b_local": {
+      "at_channel_ready": 0,
+      "after_smoke_test": 10000,
+      "after_demo_payment": 2510000
+    },
+    "delta": 2500000
+  },
+  "smoke_test_payment": {
+    "amountSen": 10000,
+    "payment_hash": "0x0f7a458438aab7d9a184859c3ee7af1dbe1e6594ad71eead15a65ca6f0a45539",
+    "status": "Success",
+    "fee": "0x0",
+    "latencyMs": 149
+  }
+}

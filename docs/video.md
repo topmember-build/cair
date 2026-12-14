@@ -1,4 +1,4 @@
-# The 90-second demo video
+# The demo video (about 100 seconds)
 
 One take is enough if the script is tight. The rule for this video: **state the
 impossible thing first, prove it second, be honest third.** Judges watch dozens of these
@@ -6,13 +6,16 @@ and remember one number.
 
 ## Pre-flight (5 minutes)
 
-1. `npm run dev`, open `http://localhost:3000/employer` and `/worker` in two windows.
-2. Press **Reset demo** on the console. The worker screen should read **Rp 36.xxx** and
+1. Node A is running with a `ChannelReady` channel to node B, and the app is started with
+   `CAIR_RAIL=fnn`, `FNN_RPC_URL=http://127.0.0.1:8227` and
+   `CAIR_DEMO_PUBKEY=<B pubkey>`. Confirm with `npm run rail:check`.
+2. Open `http://localhost:3000/employer` and `/worker` in two windows.
+3. Press **Reset demo** on the console. The worker screen should read **Rp 36.xxx** and
    counting. Rina is 90 minutes into her shift.
-3. Browser zoom at 110% on the record machine, so the money is readable on a phone.
-4. Close every other tab. The dev indicator is disabled in `next.config.ts`; do not
+4. Browser zoom at 110% on the record machine, so the money is readable on a phone.
+5. Close every other tab. The dev indicator is disabled in `next.config.ts`; do not
    start a server with build errors.
-5. Record at 1920x1080, 30fps, cursor visible, no music under the voice until the last
+6. Record at 1920x1080, 30fps, cursor visible, no music under the voice until the last
    ten seconds.
 
 ## Script
@@ -22,17 +25,17 @@ and remember one number.
 | 0:00 | Landing page, the fee comparison card | "A laundry worker in Bandung earns twenty-four thousand rupiah an hour. Forty minutes in, she has earned sixteen thousand." |
 | 0:07 | Zoom the two bars: Rp 2.500-6.500 vs Rp 0 | "No app will move sixteen thousand rupiah for her. The fee is a fifth of the money. So her wages wait for Saturday, and when cash runs out on Wednesday, she borrows." |
 | 0:15 | Cut to `/employer` | "Cair removes the wait. Bu Sari runs a laundry with six staff. She funds a float once, from her own wallet. This is her money, set aside before any work happens, so this is settlement, not a loan." |
-| 0:25 | Click **+ Rp 500.000**, feed updates | "That top-up is one Fiber invoice. The float is now the channel liquidity behind every wage on this screen." |
+| 0:25 | Point at the float card, **Rp 1.475.000** | "Bu Sari set this float aside before the shift. The bank top-up is the one simulated step in this build; the payout you are about to see is not." |
 | 0:34 | Switch to `/worker?w=w_rina` | "This is Rina's phone. She is on shift, and her balance is already moving, every second, from the same function the server uses." |
 | 0:42 | Let the counter tick. Point at the per-second line | "Six point seven rupiah a second. Not a projection: money she has already earned." |
 | 0:50 | Tap **Rp 10.000**, tap **Tarik** | "She takes ten thousand. Right now. Mid-shift, without asking anyone." |
 | 0:55 | Receipt: *Rp 10.000 masuk dalam 0,46 detik. Biaya Rp 0* | "Under half a second. Zero fee. At an agent, that same withdrawal costs five thousand rupiah, half of what she just moved." |
 | 1:02 | Cut to `/employer`, feed shows the same tx | "The owner sees the same payment, with the same hash. The books recompute themselves on every load: float equals top-ups minus payouts." |
 | 1:10 | Worker screen: **Selesai kerja & cairkan sisa** | "At the end of the shift the remainder settles in one final payment. Nothing is held back, nothing is owed." |
-| 1:17 | Terminal: `npm run rail:check` against the live node | "And this is not a mock-up rail. There is a real Fiber node behind this: v0.10.1 on testnet. It answers, it issues real invoices with real payment hashes." |
-| 1:26 | Terminal shows *Insufficient balance: max outbound liquidity 0* | "The one thing we have not done is fund a channel. That needs testnet CKB from a browser faucet. The adapter is verified up to liquidity, and we say so instead of faking a receipt." |
-| 1:35 | Landing page footer, the SIMULATED RAIL badge | "Every screen that moves money tells you which rail moved it. That badge is the honest part of this product." |
-| 1:41 | End card: **Cair: gaji yang cair saat kamu kerja** | "Fifty-eight percent of Indonesian workers are paid like this. Fiber is the first rail where paying them to the minute is not absurd." |
+| 1:17 | Terminal: `npm run rail:check`; `list_channels` shows `ChannelReady` | "This is not a mock-up rail. A real Fiber node, v0.10.1 on CKB testnet, with a funded channel to the worker's node." |
+| 1:27 | Worker receipt zoomed: hash `0x25c3...`, 0,14 detik, **FIBER TESTNET / 1 CHANNEL** | "That receipt is a real keysend: payment 0x25c3..., zero fee, and both channel balances moved by exactly the amount paid. One hop, testnet. We say that too." |
+| 1:36 | Employer feed with the same hash; footer `fnn v0.10.1 / CKB testnet` | "The hosted demo runs the simulated rail and shows that badge. This run does not." |
+| 1:43 | End card: **Cair: gaji yang cair saat kamu kerja** | "Fifty-eight percent of Indonesian workers are paid like this. Fiber is the first rail where paying them to the minute is not absurd." |
 
 ## Two alternative openings if the fee comparison feels abstract
 
@@ -45,6 +48,8 @@ and remember one number.
 
 - Do not show a fake success receipt while `CAIR_RAIL=simulated` without saying so. The
   badge is on screen for exactly this reason; if it is hidden in the frame, say it.
+- Do not call the real payment multi-hop or mainnet. It is one direct channel on testnet;
+  the proof page states that in the first paragraph.
 - Do not speed up the counter. Real time is the argument.
 - Do not read the roadmap. The last ten seconds are for the one sentence that makes
   someone want to try it.

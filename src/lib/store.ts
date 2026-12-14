@@ -641,13 +641,18 @@ export class Store {
       ["w_ajeng", "Ajeng", "Packing", 22_500],
     ];
 
+    // A real keysend needs a real recipient. Point Rina at a Fiber node with
+    // CAIR_DEMO_PUBKEY when running against an fnn node; leave it unset and the
+    // demo stays on the simulated rail with no pubkey.
+    const demoPubkey = process.env.CAIR_DEMO_PUBKEY?.trim() || null;
+
     for (const [id, name, role, rate] of staff) {
       this.db
         .prepare(
           `INSERT INTO workers (id, employer_id, name, role, rate_per_hour_sen, pubkey, created_at)
-           VALUES (?, ?, ?, ?, ?, NULL, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(id, employerId, name, role, rate * 100, now);
+        .run(id, employerId, name, role, rate * 100, id === "w_rina" ? demoPubkey : null, now);
     }
 
     // A funded float, so the demo starts from a working shop rather than zero.

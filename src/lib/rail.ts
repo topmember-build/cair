@@ -175,8 +175,6 @@ export class FnnRail implements PaymentRail {
     private readonly hubPubkey = process.env.FNN_HUB_PUBKEY ?? null,
     /** null pays in CKB (shannons); a script pays in that UDT's smallest unit. */
     private readonly udt: CkbScript | null = null,
-    private readonly chain: "Fibt" | "Fibb" | "Fibd" =
-      (process.env.FNN_CHAIN as "Fibt" | "Fibb" | "Fibd") ?? "Fibt",
   ) {}
 
   private async call<T>(method: string, params: Record<string, unknown> = {}): Promise<T> {
@@ -245,28 +243,16 @@ export class FnnRail implements PaymentRail {
   }
 
   /**
-   * A top-up creates an invoice the employer's own node pays. This build has no
-   * employer-side node, so the invoice is created and returned for display, and
-   * the console labels the source of the float as the rail rather than a bank.
+   * A top-up needs an employer-side node to pay the invoice, and this build
+   * does not ship one. Creating an invoice is not receiving money, so this
+   * refuses instead of crediting a float nobody paid. The seeded float is what
+   * the payout proof uses.
    */
-  async deposit(request: DepositRequest): Promise<DepositResult> {
-    const started = Date.now();
-    const params: Record<string, unknown> = {
-      amount: hex(request.amountSen),
-      currency: this.chain,
-      description: `Cair float top-up ${request.reference}`.slice(0, 200),
-      expiry: hex(3600),
-    };
-    if (this.udt) params.udt_type_script = this.udt;
-
-    const invoice = await this.call<{
-      invoice_address: string;
-      invoice?: { data?: { payment_hash?: string } };
-    }>("new_invoice", params);
-
-    const hash = invoice.invoice?.data?.payment_hash;
-    if (!hash) throw new Error("new_invoice: no payment_hash in response");
-    return { txRef: hash, latencyMs: Date.now() - started };
+  async deposit(_request: DepositRequest): Promise<DepositResult> {
+    throw new Error(
+      "float top-up is simulated in this build: the node can issue an invoice, " +
+        "but there is no employer-side node to pay it. Use the seeded float for the payout demo.",
+    );
   }
 
   async status(): Promise<RailStatus> {

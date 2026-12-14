@@ -75,7 +75,7 @@ A 90-second demo path:
 1. `/employer`: float is Rp 1.500.000, Rina is 90 minutes into a shift and has earned
    Rp 36.000. Top up Rp 500.000; the ledger and the feed update.
 2. `/worker?w=w_rina`: the balance is already live. Tap **Rp 10.000**, tap **Tarik**.
-3. Receipt: *"Rp 10.000 masuk dalam 0,46 detik."* The owner's feed now shows the
+3. Receipt: *"Rp 10.000 masuk dalam hitungan detik."* The owner's feed now shows the
    outgoing payment with the same tx hash.
 4. **Selesai kerja & cairkan sisa**: the remainder settles in one final payment, and the
    worker's balance goes to zero with nothing owed.
@@ -100,7 +100,7 @@ connection taps "Tarik" twice. Cair writes a reservation row in the same synchro
 transaction that checks available balance, keyed on a client-generated idempotency key;
 the second tap hits the unique constraint and returns the first payment. If the rail call
 then fails, the reservation is reversed, the float is restored, and the failed payment
-stays visible in history. There are 22 tests, including both of these paths.
+stays visible in history. There are 24 tests, including both of these paths.
 
 ---
 
@@ -210,12 +210,16 @@ or two servers, from spending the same rupiah.
 
 **The rail boundary.** `PaymentRail` is one interface with two implementations:
 `SimulatedRail` (default) and `FnnRail`, which speaks fnn's JSON-RPC. Nothing outside
-`src/lib/rail.ts` knows what a channel is. `FnnRail` has been exercised against a live
-v0.10.1 testnet node: the node answers `node_info`, `list_peers` and `list_channels`,
-`new_invoice` returns real invoices in both CKB and RUSD, and a `send_payment` payload
-passes validation and reaches routing. Two things about that protocol are not in the
-reference and cost us real time (the `params: { params: {...} }` envelope and hex-encoded
-integers), so they are written down in `docs/fiber-node.md`.
+`src/lib/rail.ts` knows what a channel is. `FnnRail` has settled a real payment on a
+funded CKB testnet channel: two fnn v0.10.1 nodes, a 600 CKB funding output, a
+2.500.000 shannon keysend, payment hash `0x25c3cc00...20949b2f`, fee `0x0`, 144 ms end
+to end. Both channel balances moved by exactly the amount paid. The run, the screenshots
+and the limits of the proof are in [`fiber-proof.md`](fiber-proof.md). Two things about
+the protocol are not in the reference and cost us real time (the
+`params: { params: {...} }` envelope and hex-encoded integers), so they are written down
+in `docs/fiber-node.md`. The float top-up is deliberately not part of the proof: with no
+employer-side node to pay an invoice, `FnnRail.deposit` refuses rather than crediting
+money nobody sent.
 
 **Deployment.** A single Node process with a SQLite file, or a serverless host where the
 file lands in a per-instance temporary directory. `GET /api/health` reports which one is
@@ -238,31 +242,33 @@ We would rather be believed than impressive. Every screen that moves money carri
 - Idempotent payouts, proven by a concurrent double-tap test
 - Available balance that includes work already done on a closed-but-unsettled shift
 - The `PaymentRail` interface and both adapters, including an fnn JSON-RPC client that
-  has been run against a live v0.10.1 testnet node: identity, peers, channel list,
-  invoice creation (CKB and RUSD), and payment-payload validation all confirmed
+  has settled a real keysend on a funded v0.10.1 testnet channel: payment hash
+  `0x25c3cc00...20949b2f`, status `Success`, fee `0x0`, 144 ms, and both channel
+  balances moved by exactly the amount paid (see `docs/fiber-proof.md`)
 
 **Simulated, and labelled in the product**
 
 - Fiat cash-out to a bank or e-wallet (needs a licensed disbursement partner)
-- The employer's bank top-up (the float arrives from a rail call, not a bank)
+- The employer's bank top-up (the demo starts from a seeded float; on the fnn rail a
+  top-up refuses rather than credit an invoice nobody paid)
 - KYC / identity (out of scope for the demo)
 - A worker-hosted browser Fiber node (the adapter and COOP/COEP headers are in place,
   the node itself is not shipped)
 - The weekly receipt anchored on CKB L1
-- **A funded channel and a real keysend.** This is the one gap we do not paper over:
-  opening a testnet channel needs CKB from a browser faucet we could not complete
-  headlessly. The adapter is verified up to the point of routing; the video shows the
-  simulated rail and says so on screen.
+- **Mainnet and multi-hop routing.** The real payment is a direct channel between two
+  local testnet nodes; it does not prove pathfinding, public channel gossip, or
+  liquidity on a third node. The hosted demo runs `SimulatedRail` because no Fiber
+  node is reachable from the host, and the badge says so.
 
 ---
 
 ## 9. Roadmap
 
-**Next 30 days.** Finish the one missing piece: fund a testnet channel and put a real
-keysend in the product, so the receipt in the video is a testnet tx hash. Everything up
-to routing is already verified against a live node (see `docs/fiber-node.md`). Shift
-verification by QR at the shop. A disbursement partner for fiat cash-out so the worker's
-last step is not "find an agent".
+**Next 30 days.** Move the real rail from a local proof to the hosted product: a
+long-running fnn node with a public endpoint, and a three-node route so the payment is
+multi-hop rather than a direct channel. Shift verification by QR at the shop. A
+disbursement partner for fiat cash-out so the worker's last step is not "find an
+agent".
 
 **Next 90 days.** Worker-hosted browser node, so a worker holds their own keys by
 default. Timesheet and payroll import for shops that already use a simple tool. Indonesian
@@ -297,9 +303,9 @@ Cair was built with AI assistance, and we want to be precise about it rather tha
 - **Decided by the human**: the problem, the segment, the float model, the pricing, the
   choice to make it settlement rather than credit, and every claim in section 8 about
   what is and is not real.
-- **Not AI-generated**: no real payment was faked. The simulated rail announces itself
-  in the UI and in the README. Where we do not have a real node in the recording, we say
-  so on screen.
+- **Not AI-generated**: no real payment was faked. The real testnet run is recorded in
+  `docs/fiber-proof.md`; the hosted demo uses the simulated rail and announces it in the
+  UI and in the README.
 
 ---
 
@@ -307,9 +313,10 @@ Cair was built with AI assistance, and we want to be precise about it rather tha
 
 ```bash
 npm install
-npm test          # 22 tests: accrual, ledger, idempotency, rail failure
+npm test          # 24 tests: accrual, ledger, idempotency, rail failure
 npm run dev       # http://localhost:3000
 node scripts/smoke.mjs   # end-to-end against the running server, prints PASS/FAIL
+npm run rail:check       # real node identity, channels and peers, if one is running
 ```
 
 The smoke script proves the four properties that are easy to claim and hard to get right:

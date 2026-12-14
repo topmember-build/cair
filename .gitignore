@@ -10,4 +10,4 @@ node_modules
 .DS_Store
 AGENTS.md
 .fnn
-.fnn-node
+.fnn-node*

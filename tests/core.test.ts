@@ -6,6 +6,7 @@ import { DomainError, Store } from "../src/lib/store";
 import { STATUS_BY_CODE, statusForCode } from "../src/lib/errors";
 import { asJsonObject } from "../src/lib/body";
 import type { PaymentRail, PayoutResult } from "../src/lib/rail";
+import { FnnRail } from "../src/lib/rail";
 
 const T0 = 1_700_000_000_000;
 const HOUR = 3_600_000;
@@ -249,6 +250,30 @@ describe("store: seed", () => {
     const state = store.workerState("w_rina", T0 + 20 * HOUR);
     expect(state.shift).toBeNull();
     expect(state.earnedSen).toBe(28_800_000); // capped at twelve hours
+  });
+
+  it("points Rina at a real node when CAIR_DEMO_PUBKEY is set", () => {
+    const pubkey = "024bd7208406f222c8e7c9c747eafb3e826d8f35fab343e4085af9355accb05563";
+    process.env.CAIR_DEMO_PUBKEY = pubkey;
+    try {
+      const db = openDb(":memory:");
+      const store = new Store(db);
+      store.seed(T0);
+      expect(store.getWorker("w_rina")?.pubkey).toBe(pubkey);
+      // Only the demo worker is pointed at a node; nobody else can be paid out.
+      expect(store.getWorker("w_dwi")?.pubkey).toBeNull();
+    } finally {
+      delete process.env.CAIR_DEMO_PUBKEY;
+    }
+  });
+});
+
+describe("rail: fnn", () => {
+  it("refuses a float top-up instead of crediting an unpaid invoice", async () => {
+    const rail = new FnnRail("http://127.0.0.1:1");
+    await expect(
+      rail.deposit({ employerId: "emp_sari", amountSen: 100, reference: "test" }),
+    ).rejects.toThrow(/simulated in this build/);
   });
 });
 

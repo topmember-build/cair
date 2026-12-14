@@ -2,7 +2,7 @@
 
 This is the runbook we actually used, written down so a judge (or the next
 person) can repeat it. Everything below was verified on Windows against
-**fnn v0.10.1**, testnet, on 13 December 2026.
+**fnn v0.10.1**, testnet, on 13-14 December 2026.
 
 ## 1. Get the binary
 
@@ -37,7 +37,8 @@ FIBER_SECRET_KEY_PASSWORD='choose-a-password' RUST_LOG=info \
 npm run rail:check
 ```
 
-Expected output (this is the real one from our run):
+Expected output on a fresh node (this is the real one from our run, before the
+channel existed):
 
 ```
   node_info      OK {"version":"0.10.1","pubkey":"029db965...","channel_count":"0x0"}
@@ -75,6 +76,31 @@ whitelists **RUSD**, a USD stablecoin UDT, with its type script included. Wages
 should be denominated in it: a dollar unit does not move under a worker's feet
 between clock-in and withdrawal. `FNN_ASSET=RUSD` selects it.
 
+## Open the channel
+
+Once both nodes have testnet CKB, one script does the connect, the open and the wait:
+
+```bash
+node scripts/fiber-open-channel.mjs
+# FNN_CHANNEL_CKB=500 FNN_PEER_ADDR=/ip4/127.0.0.1/tcp/8238/p2p/<peer id>
+```
+
+The peer must fund its own side: fnn auto-accepts with 100 CKB
+(`auto_accept_channel_ckb_funding_amount`), and 100 CKB per side is reserved inside
+the funding cell for the shutdown output and fee. A 500 CKB open produces a 600 CKB
+funding output and 400 CKB of spendable balance on the opener.
+
+If the open is submitted before the peer has CKB, fnn is explicit:
+
+```
+Failed to build CKB tx: balance capacity error: 'capacity not enough: need more capacity, value=100.0'
+```
+
+The other failure we hit was the public testnet RPC dropping a response during the
+funding lookup (`http error: 'error decoding response body'`). The next attempt went
+through, but the endpoint stayed intermittent; for repeatable runs point `ckb.rpc_url`
+at a testnet CKB node you control.
+
 ## What is verified, and what is not
 
 | Claim | Status |
@@ -82,34 +108,43 @@ between clock-in and withdrawal. `FNN_ASSET=RUSD` selects it.
 | fnn v0.10.1 starts on testnet and answers JSON-RPC | **verified** |
 | `node_info`, `list_peers`, `list_channels` shapes | **verified** |
 | `new_invoice` creates a real testnet invoice (CKB and RUSD) | **verified** |
-| `send_payment` payload is accepted by the node | **verified**: it fails only on liquidity: *"Insufficient balance: max outbound liquidity 0 is insufficient, required amount: 1000"* |
-| A funded channel and an actual keysend | **not yet**: needs testnet CKB |
+| Invoice-based float top-up in the product | **not in this build**: `FnnRail.deposit` refuses, because there is no employer-side node to pay the invoice |
+| `send_payment` payload is accepted by the node | **verified** |
+| A funded channel and an actual keysend | **verified 2026-12-14**: 600 CKB funding output, `ChannelReady`, 2.500.000 shannon keysend, fee `0x0`. See [`fiber-proof.md`](fiber-proof.md) |
 
-The last row is the honest gap. Funding requires the testnet faucet, which is a
-browser flow with a proof-of-work step; `faucet-api.nervos.org/claim_events`
-accepts `{claim_event:{address_hash,amount}}` but returned a server error for
-new addresses during our attempt. Opening a channel needs roughly 100-200 CKB
-of testnet capacity, and a UDT channel also needs RUSD.
-
-Until then the product runs on `SimulatedRail` and says so on every screen.
-`CAIR_RAIL=fnn` will show **FIBER / NO CHANNEL** rather than pretending a
-payment went through.
-
-## Next step to close the gap
-
-Two local nodes, one channel, one keysend:
+The channel was opened with testnet CKB from the Nervos faucet. The website is the
+usual way in; the claim API also accepted a direct POST:
 
 ```bash
-# node B on different ports
-CAIR... # second data dir, rpc 8237, p2p 8238, its own ckb/key
-
-# connect and open from A -> B
-fnn-cli peer connect_peer --address "/ip4/127.0.0.1/tcp/8238/p2p/<B peer id>"
-fnn-cli channel open_channel --pubkey <B pubkey> --funding-amount 0x2540be400 --public false
-
-# once the channel is ChannelReady
-npm run rail:check -- --pay <B pubkey> 1000
-CAIR_RAIL=fnn FNN_HUB_PUBKEY=<B pubkey> npm run dev
+curl -s https://faucet-api.nervos.org/claim_events \
+  -H 'content-type: application/json' \
+  -d '{"claim_event":{"address_hash":"ckt1...","amount":"10000"}}'
 ```
 
-That is the run that would put a real testnet payment in the demo video.
+Both nodes received 10.000 CKB (claims 709665 and 709669) and confirmed on chain.
+
+The product still runs on `SimulatedRail` by default and says so on every screen.
+`CAIR_RAIL=fnn` shows **FIBER TESTNET / n CHANNELS** when a channel is ready,
+**FIBER / NO CHANNEL** when the node is reachable but unfunded, and
+**FIBER UNREACHABLE** when it is not. None of those states pretend a payment happened.
+
+## Reproducing the run
+
+```bash
+# both nodes already peered and funded, channel ready
+CAIR_RAIL=fnn \
+FNN_RPC_URL=http://127.0.0.1:8227 \
+CAIR_DEMO_PUBKEY=<peer node pubkey> \
+CAIR_DB=.data/fnn-proof.db \
+npm run dev
+
+curl -s -X POST http://127.0.0.1:3000/api/demo/reset \
+  -H 'content-type: application/json' -d '{}'
+curl -s -X POST http://127.0.0.1:3000/api/worker/w_rina/payout \
+  -H 'content-type: application/json' \
+  -d '{"amountSen":2500000,"idempotencyKey":"proof-1"}'
+```
+
+`FnnRail` maps `amountSen` to shannons 1:1, so Rp 25.000 became 0.025 CKB in this
+run. That is a demo mapping, not an exchange rate. The full evidence, including the
+payment hash and both nodes' balances, is in [`fiber-proof.md`](fiber-proof.md).

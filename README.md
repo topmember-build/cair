@@ -57,10 +57,10 @@ We would rather be believed than impressive.
 | Real | Simulated / road-map (labelled in the UI) |
 | --- | --- |
 | Per-second accrual, one pure function shared by screen and server | Fiat cash-out to a bank or e-wallet (needs a licensed disbursement partner) |
-| Double-entry ledger in integer sen, with a live invariant check | The employer's bank top-up (the float arrives from a rail call, not a bank) |
+| Double-entry ledger in integer sen, with a live invariant check | The employer's bank top-up (the seeded float is the starting point; on the fnn rail a top-up refuses rather than credit an unpaid invoice) |
 | Reservation before the rail call, so two taps can never spend the same rupiah | KYC / identity |
 | Idempotent payouts and a reversal path when the rail fails | Worker's browser-hosted Fiber node (adapter and headers are in place) |
-| The `PaymentRail` boundary, and an fnn adapter verified against a live v0.10.1 testnet node (RPC identity, peers, invoice creation, payment payload validation) | A funded channel and a real keysend, which needs testnet CKB |
+| The `PaymentRail` boundary, and an fnn adapter that settled a real keysend on a funded CKB testnet channel: payment `0x25c3...`, fee `0x0`, balances moved on both nodes | Multi-hop routing, mainnet, fiat cash-out, KYC, and a worker-hosted browser node |
 
 The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
 `CAIR_RAIL=fnn` it reports what the node actually says: **FIBER TESTNET / n CHANNELS**,
@@ -74,6 +74,7 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
    employer console
         |
         |  float deposit: an invoice the employer's side pays
+        |  (roadmap: this build starts from a seeded float)
         v
    +---------------------------+
    | hub node: fnn v0.10.1     |
@@ -90,7 +91,9 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
 * **Channels**: the employer's float lives on a channel to the hub. The float is the
   reserve: wages are backed before they are earned, which is why this is settlement and
   not lending.
-* **Invoices**: a top-up creates an invoice the employer's side pays.
+* **Invoices**: a top-up is designed as an invoice the employer's side pays. This
+  build has no employer-side node, so `FnnRail.deposit` refuses rather than crediting
+  an invoice nobody paid; the demo starts from a seeded float.
 * **Keysend**: a withdrawal is a payment to the worker's own pubkey with no invoice
   round-trip, because a worker should not have to be online to be paid.
 * **Idempotency + reservation**: the ledger row is written *before* the rail call, in a
@@ -103,16 +106,19 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
 `FnnRail` is the only place that knows RPC method names or payload shapes. If the node
 disagrees with us, exactly one file changes.
 
-**This adapter has been run against a real node.** fnn v0.10.1 starts on testnet,
-`node_info` / `list_peers` / `list_channels` answer, `new_invoice` creates real CKB and
-RUSD invoices, and the `send_payment` payload passes the node's validation (it reaches
-routing, which then refuses because the node has no funded channel yet). The exact
-envelope quirks (`params: { params: {...} }`, every integer as a hex string) are written
-down in [`docs/fiber-node.md`](docs/fiber-node.md) so nobody has to rediscover them.
+**This adapter has settled a real payment on testnet.** On 14 December 2026 two fnn
+v0.10.1 nodes opened a 600 CKB channel (A funded 500, B auto-accepted 100, 200 CKB
+reserved for shutdown). Cair paid Rina Rp 25.000 as a keysend: payment hash
+`0x25c3cc00...20949b2f`, status `Success`, fee `0x0`, 144 ms end to end, and both channel
+balances moved by exactly 2.500.000 shannons. The receipt and the owner's feed are in
+[`docs/proof/`](docs/proof/); the full run, including what it does not prove, is in
+[`docs/fiber-proof.md`](docs/fiber-proof.md).
 
-What is **not** done: a funded channel and a real keysend, which need testnet CKB from a
-browser faucet. Until that happens the product runs on `SimulatedRail` and says so.
-Check a node yourself with:
+The hosted demo stays on `SimulatedRail` because no Fiber node is reachable from
+Vercel. The badge on every screen says which rail moved the money.
+
+What the proof does not cover: multi-hop routing, mainnet, fiat cash-out, or a
+worker-hosted browser node. Those are roadmap, not claims. Check a node yourself with:
 
 ```bash
 npm run rail:check
@@ -137,14 +143,16 @@ Environment:
 | `CAIR_DB` | `.data/cair.db` | SQLite file |
 | `CAIR_SIM_FAIL_RATE` | `0` | Set to `1` to exercise the reversal path |
 | `FNN_RPC_URL` | `http://127.0.0.1:8227` | Node JSON-RPC |
-| `FNN_CHAIN` | `Fibt` | `Fibt`, `Fibb` or `Fibd` |
 | `FNN_ASSET` | `ckb` | `RUSD` or `ckb`; anything else needs `FNN_UDT_SCRIPT` |
 | `FNN_UDT_SCRIPT` | none | Type script JSON for a UDT `FNN_ASSET` does not know |
 | `FNN_HUB_PUBKEY` | none | Node id used when `node_info` does not report one |
 | `CAIR_SIM_MIN_MS` / `CAIR_SIM_MAX_MS` | `190` / `480` | Simulated latency range |
+| `CAIR_DEMO_PUBKEY` | none | Seed the demo worker's pubkey (use the fnn peer id for a local proof) |
 
-With a real node: run `fnn v0.10.1`, fund it from `faucet.nervos.org`, open a channel of
-at least 500 CKB, expose its P2P listener over WSS, then start with `CAIR_RAIL=fnn`.
+With a real node: run `fnn v0.10.1`, fund both nodes from `faucet.nervos.org`, open a
+channel of at least 500 CKB from the hub, fund the peer with 100 CKB for its reserve,
+then start with `CAIR_RAIL=fnn`. `scripts/fiber-open-channel.mjs` does the peer, open and
+`ChannelReady` wait; `docs/fiber-node.md` lists the protocol quirks.
 
 ---
 
@@ -189,7 +197,7 @@ src/
     store.ts                 ledger, payouts, invariants
     rail.ts                  PaymentRail + SimulatedRail + FnnRail
     db.ts                    SQLite schema
-tests/core.test.ts           22 tests, including double-tap and rail failure
+tests/core.test.ts           24 tests, including double-tap and rail failure
 ```
 
 ---
