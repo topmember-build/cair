@@ -65,7 +65,7 @@ We would rather be believed than impressive.
 | Double-entry ledger in integer sen, with a live invariant check | The employer's bank top-up (the seeded float is the starting point; on the fnn rail a top-up refuses rather than credit an unpaid invoice) |
 | Reservation before the rail call, so two taps can never spend the same rupiah | KYC / identity |
 | Idempotent payouts and a reversal path when the rail fails | Worker's browser-hosted Fiber node (adapter and headers are in place) |
-| The `PaymentRail` boundary, and an fnn adapter that settled a real keysend on a funded CKB testnet channel: payment `0x25c3...`, fee `0x0`, balances moved on both nodes | Multi-hop routing, mainnet, fiat cash-out, KYC, and a worker-hosted browser node |
+| The `PaymentRail` boundary, and an fnn adapter that settled real keysends on funded CKB testnet channels: a direct payment `0x25c3...` and a routed A -> B -> C payment `0x7f3a...` through a forwarder that ended net zero, both fee `0x0` | Pathfinding across independent operators, mainnet, fiat cash-out, KYC, and a worker-hosted browser node |
 
 The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
 `CAIR_RAIL=fnn` it reports what the node actually says: **FIBER TESTNET / n CHANNELS**,
@@ -162,7 +162,9 @@ Environment:
 With a real node: run `fnn v0.10.1`, fund both nodes from `faucet.nervos.org`, open a
 channel of at least 500 CKB from the hub, fund the peer with 100 CKB for its reserve,
 then start with `CAIR_RAIL=fnn`. `scripts/fiber-open-channel.mjs` does the peer, open and
-`ChannelReady` wait; `docs/fiber-node.md` lists the protocol quirks.
+`ChannelReady` wait; `docs/fiber-node.md` lists the protocol quirks. For a routed run,
+run a third node and open a second channel from the first peer (its JSON-RPC moves to
+8237); `docs/fiber-proof.md` section 4 records the run and every balance move.
 
 ---
 
