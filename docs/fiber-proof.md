@@ -1,8 +1,10 @@
 # Proof: a real Fiber keysend from Cair
 
-On 14 December 2026 Cair paid a worker over a real Fiber channel on CKB testnet.
-This page is the run record: nodes, channel, payment, balances, and the parts this
-does **not** prove. Nothing here is a mock-up.
+On 14 December 2026 Cair paid a worker over real Fiber channels on CKB testnet,
+twice. The first payment went over one direct channel. The second went from A to a
+third node C through B, because A had no channel to C. This page is the run record
+for both: nodes, channels, payments, balances, and the parts this does **not** prove.
+Nothing here is a mock-up.
 
 | | |
 | --- | --- |
@@ -16,12 +18,13 @@ does **not** prove. Nothing here is a mock-up.
 | Payment hash | `0x25c3cc00f67e71af3f7a690227aa43240e2cdc0cb80c2333721d2e3820949b2f` |
 | Result | `Success`, fee `0x0`, 45 ms inside the node |
 | App latency | 144 ms, recorded by Cair on the payout row |
+| Routed run | section 4: A -> B -> C, hash `0x7f3a8789...ccb3121196`, fee `0x0`, 455 ms |
 
 The two screenshots in `docs/proof/` are from the running app on this channel:
 `worker-receipt.png` is the worker's receipt, `employer-console.png` is the owner's
 cash-flow feed with the same hash.
 
-## 1. The two nodes
+## 1. The two nodes (direct run)
 
 Both nodes are local processes. A is the hub (the employer's side in the product);
 B stands in for the worker's own node.
@@ -149,23 +152,98 @@ payments stuck in flight:
 }
 ```
 
-## 4. What this proves
+## 4. A third node and a routed payment
+
+The direct run proves keysend, but it has no intermediate node, so it cannot prove
+Fiber forwarding. On the same day we added a third fnn v0.10.1 process, C, funded it
+from the same faucet, and opened a second 600 CKB channel from B to C. A has no
+channel to C. When Cair then paid C, the money had to pass through B.
+
+| | Node C (worker for the routed run) |
+| --- | --- |
+| Pubkey | `03b2cf14cb6d799859220a9819af6dfc988f436ce4dc6cb5116f4c7d04ed01ca36` |
+| JSON-RPC | `http://127.0.0.1:8247` |
+| P2P | 8248, `/ip4/127.0.0.1/tcp/8248/p2p/QmcdGvTwCCFAF7rPeVu9biAYzqrKqgEcHijaHR1NJoQeTS` |
+| Testnet address | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqfm8y343snfz2da5zu876j02ezghw245qsrl6fsg` |
+| Faucet funding | 10.000 CKB, claim 709670 |
+| Channel to B | `0x4d2e4b87a1ed11acaaf053000a5bffa598b5c412112e5254eb66be8f70406057` |
+| Funding outpoint | `0x059a9dedf41c0adb35285b051fc3c6f7b4f02eae4fdb0235988daaa64c30eb0100000000` |
+| Channel state | `ChannelReady` on both nodes, public |
+| Capacity | 600 CKB: B funded 500, C auto-accepted 100 as its reserve |
+
+The topology at the run:
+
+```
+A --600 CKB private-- B --600 CKB public-- C
+```
+
+A's only channel is A-B. C's only channel is B-C. There is no A-C channel, so a
+payment from A to C can only settle by B forwarding it. This is the structural
+argument; the balances below are the numeric one.
+
+The app call was the same endpoint as the direct run, with `CAIR_DEMO_PUBKEY` set to
+C and the API talking to A:
+
+| | Routed demo payment |
+| --- | --- |
+| App amount | 2.500.000 sen (Rp 25.000) |
+| Shannons | 2.500.000 |
+| Payment hash | `0x7f3a87894a10e82fbb3e9456bc159605e6517b2ab25375eebcb941ccb3121196` |
+| Node status | `Success` |
+| Node fee | `0x0` |
+| Node timestamps | `0x1a273800e27` -> `0x1a273800f57`, 304 ms |
+| App latency | 455 ms, recorded by Cair on the payout row |
+| Health after | books balanced, 0 payments in flight |
+
+Balances before and after, in shannons:
+
+| Balance | Before | After | Delta |
+| --- | --- | --- | --- |
+| A on A-B | 39.997.490.000 | 39.994.990.000 | -2.500.000 |
+| B on A-B | 2.510.000 | 5.010.000 | +2.500.000 |
+| B on B-C | 40.000.000.000 | 39.997.500.000 | -2.500.000 |
+| C on B-C | 0 | 2.500.000 | +2.500.000 |
+| B net | | | 0 |
+
+B received 2.500.000 on its channel with A and sent 2.500.000 on its channel with C.
+C received the full payout. Nothing was left behind at the forwarder.
+
+**The forwarding fee.** fnn's default fee on a channel is `0x3e8`, which is 0.1
+percent of the forwarded amount (`tlc_fee_proportional_millionths`). On this run we
+set B's fee on B-C to `0x0` with `update_channel` before paying, so the 1:1 demo
+mapping keeps the float ledger and the channel balances moving by the same integer.
+At the default, B would have charged the sender 2.500 shannons (Rp 25 at the demo
+mapping). That is the employer's cost in production, covered by the 0.5 percent
+product fee; it is never a deduction from the worker.
+
+The screenshots are `proof/multihop-worker.jpg` (receipt, 0,46 detik, same hash,
+**FIBER TESTNET / 1 CHANNEL**) and `proof/multihop-employer.jpg` (owner feed, 455 ms,
+same hash). Raw values are in `proof/multihop.json`.
+
+## 5. What this proves
 
 - `FnnRail` encodes a keysend payload that a real fnn v0.10.1 node accepts.
 - A payment with no invoice settles to the worker's pubkey and returns a real
   payment hash, which Cair stores as `txRef` and shows on both screens.
-- The channel balances moved by exactly 2.500.000 shannons, and the node charged
-  zero fee for the payment.
+- The direct channel balances moved by exactly 2.500.000 shannons, and the node
+  charged zero fee for the payment.
+- The routed payment settled with no direct channel between payer and payee: A -> B
+  -> C, with B forwarding the full amount and ending at a net zero change.
 - The whole product path ran on the real rail: HTTP request -> SQLite reservation
   -> `PaymentRail` -> fnn -> channel -> `get_payment` -> paid row with latency.
 - The accounting invariants still hold while the rail is real: the float equals
   top-ups minus payouts and no payment is left in flight.
 
-## 5. What this does not prove
+## 6. What this does not prove
 
-- **It is one hop.** Two nodes on one machine, one direct channel. Multi-hop
-  routing, pathfinding, public channel gossip and liquidity on a third node are
-  not exercised.
+- **The routed run is still all ours, on one machine.** Three local fnn processes,
+  one operator, two channels. It proves forwarding and balance movement; it does not
+  prove pathfinding across a public graph of independent nodes, channel announcement
+  to strangers, or liquidity at scale.
+- **The routed run set the forwarding fee to zero.** The default 0.1 percent
+  forwarding fee was not charged (section 4). The zero on the worker receipt is
+  structural: the wage is never reduced. It is not a claim that routing is free for
+  the sender.
 - **It is testnet.** No mainnet, no real money, no fiat cash-out.
 - **The amount mapping is 1:1 for the demo.** `FnnRail` sends `amountSen` as
   shannons, so Rp 25.000 became 0.025 CKB. That is a demo mapping, not an
@@ -176,16 +254,17 @@ payments stuck in flight:
 - **The hosted demo is still simulated.** `https://use-cair.vercel.app` has no
   Fiber node behind it and shows the **SIMULATED RAIL** badge. This proof was run
   locally with `CAIR_RAIL=fnn`.
-- **The worker node is not in a browser.** B is a local fnn process. A
+- **The worker node is not in a browser.** B and C are local fnn processes. A
   browser-hosted node with COOP/COEP headers is shipped as a boundary, not as a
   working wallet.
 - **One payment is not a throughput test.** No concurrency, no sustained load,
   no channel exhaustion, no force-close or recovery drill.
 
-## 6. Reproduce it
+## 7. Reproduce it
 
-Prerequisites: two fnn data directories, each with its own `ckb/key`; both nodes
-funded from the testnet faucet; and a testnet RPC both nodes can reach.
+Prerequisites: two fnn data directories for the direct run and a third for the routed
+run, each with its own `ckb/key`; all three funded from the testnet faucet; and a
+testnet RPC the nodes can reach.
 
 ```bash
 # terminal 1 and 2: the nodes
@@ -223,7 +302,40 @@ curl -s http://127.0.0.1:8227 -H 'content-type: application/json' \
 `CAIR_DEMO_PUBKEY` seeds the demo worker's pubkey with B's node id. It is only
 needed for this local run; the hosted demo keeps the default and stays simulated.
 
-## 7. Evidence files
+The routed run adds C. It uses the same config shape as B with the RPC and P2P ports
+changed to 8247 and 8248, funded from the faucet at C's `default_funding_lock_script`
+address. Then:
+
+```bash
+# terminal 3: node C
+FIBER_SECRET_KEY_PASSWORD='...' RUST_LOG=info \
+  ./fnn.exe -c .fnn-node-c/config.yml -d .fnn-node-c
+
+# B -> C: 500 CKB from B, C auto-accepts 100, public channel
+FNN_RPC_URL=http://127.0.0.1:8237 \
+FNN_PEER_RPC_URL=http://127.0.0.1:8247 \
+FNN_PEER_P2P_PORT=8248 \
+FNN_CHANNEL_CKB=500 \
+FNN_CHANNEL_PUBLIC=1 \
+node scripts/fiber-open-channel.mjs
+
+# optional: zero B's forwarding fee on B-C, as in section 4
+curl -s http://127.0.0.1:8237 -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"update_channel","params":{"params":{"channel_id":"0x4d2e4b87a1ed11acaaf053000a5bffa598b5c412112e5254eb66be8f70406057","tlc_fee_proportional_millionths":"0x0"}}}'
+
+# restart Cair with C as the worker, then reset and pay as above
+CAIR_RAIL=fnn \
+FNN_RPC_URL=http://127.0.0.1:8227 \
+CAIR_DEMO_PUBKEY=03b2cf14cb6d799859220a9819af6dfc988f436ce4dc6cb5116f4c7d04ed01ca36 \
+CAIR_DB=.data/fnn-multihop.db \
+npm run dev
+```
+
+`get_payment` on A returns the same hash the app stored. `list_channels` on A, B and C
+shows the four balance moves in the table above; B's two channels move in opposite
+directions by the same amount.
+
+## 8. Evidence files
 
 - [`proof/worker-receipt.png`](proof/worker-receipt.png): the receipt in the
   worker wallet: Rp 25.000, 0,14 detik, hash `0x25c3cc...`, **FIBER TESTNET / 1
@@ -234,6 +346,12 @@ needed for this local run; the hosted demo keeps the default and stays simulated
   row, health check and the channel balances before and after.
 - [`proof/channel.json`](proof/channel.json): both nodes' `list_channels` records
   for the funding outpoint above.
+- [`proof/multihop-worker.jpg`](proof/multihop-worker.jpg): the routed run's receipt:
+  Rp 25.000, 0,46 detik, hash `0x7f3a8789...`, **FIBER TESTNET / 1 CHANNEL** badge.
+- [`proof/multihop-employer.jpg`](proof/multihop-employer.jpg): the owner feed for the
+  routed payment, 455 ms, the same hash.
+- [`proof/multihop.json`](proof/multihop.json): three nodes, both channels on the
+  route, `get_payment`, payout row, health and the four balance moves.
 
 Protocol quirks that cost real time (the `params: { params: { ... } }` envelope,
 hex integers, `outpoint` as a string, the 100 CKB reserve) are written down in

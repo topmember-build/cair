@@ -1,0 +1,154 @@
+{
+  "recorded_at": "2026-12-14T07:41:41.751Z",
+  "what": "A Cair payout from node A to worker node C, routed through node B. A has no channel to C.",
+  "app": "http://127.0.0.1:3000",
+  "env": {
+    "CAIR_RAIL": "fnn",
+    "FNN_RPC_URL": "http://127.0.0.1:8227",
+    "CAIR_DEMO_PUBKEY": "03b2cf14cb6d799859220a9819af6dfc988f436ce4dc6cb5116f4c7d04ed01ca36"
+  },
+  "nodes": {
+    "A": {
+      "role": "payer (employer float), Cair api talks to this node",
+      "rpc": "http://127.0.0.1:8227",
+      "p2p": "/ip4/127.0.0.1/tcp/8228",
+      "pubkey": "029db965c4aed581685156ae9daa2f92a14719114c04acf05c32d1a49b9da0bea0",
+      "version": "0.10.1",
+      "channels": 1
+    },
+    "B": {
+      "role": "forwarder",
+      "rpc": "http://127.0.0.1:8237",
+      "p2p": "/ip4/127.0.0.1/tcp/8238",
+      "pubkey": "024bd7208406f222c8e7c9c747eafb3e826d8f35fab343e4085af9355accb05563",
+      "version": "0.10.1",
+      "channels": 2
+    },
+    "C": {
+      "role": "worker receiving wages",
+      "rpc": "http://127.0.0.1:8247",
+      "p2p": "/ip4/127.0.0.1/tcp/8248",
+      "pubkey": "03b2cf14cb6d799859220a9819af6dfc988f436ce4dc6cb5116f4c7d04ed01ca36",
+      "version": "0.10.1",
+      "channels": 1,
+      "funding_address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqfm8y343snfz2da5zu876j02ezghw245qsrl6fsg",
+      "faucet_claim": "709670"
+    }
+  },
+  "channels": {
+    "A-B": {
+      "channel_id": "0xbab81cbd1a1d6e414a402184dd716d0fbc8f887aec8377d1b78a7b1d35f19144",
+      "outpoint": "0x3f4699ae5d8a936693085e32b1683dfc4533454b9eb1b3b4cba6750930b60ab200000000",
+      "public": false,
+      "capacity_ckb": 600,
+      "opener": "A, 500 CKB",
+      "acceptor": "B, 100 CKB auto-accepted reserve"
+    },
+    "B-C": {
+      "channel_id": "0x4d2e4b87a1ed11acaaf053000a5bffa598b5c412112e5254eb66be8f70406057",
+      "outpoint": "0x059a9dedf41c0adb35285b051fc3c6f7b4f02eae4fdb0235988daaa64c30eb0100000000",
+      "funding_tx": "0x059a9dedf41c0adb35285b051fc3c6f7b4f02eae4fdb0235988daaa64c30eb01",
+      "public": true,
+      "capacity_ckb": 600,
+      "opener": "B, 500 CKB",
+      "acceptor": "C, 100 CKB auto-accepted reserve"
+    },
+    "A-C": null
+  },
+  "topology_argument": "A's only channel is A-B and C's only channel is B-C. There is no A-C channel, so a keysend from A to C can only settle by B forwarding.",
+  "fee_policy": {
+    "channel": "B-C",
+    "field": "tlc_fee_proportional_millionths on B",
+    "before": "0x3e8",
+    "before_meaning": "fnn default, 0.1 percent of the forwarded amount",
+    "after": "0x0",
+    "why": "The run is a 1:1 demo mapping of sen to shannons. A zero forwarding fee keeps the float ledger and the channel balances moving by the same integer. In production the sender pays routing fees and the 0.5 percent employer fee covers them; the worker still receives the full amount.",
+    "would_have_been_shannons": 2500,
+    "would_have_been_rupiah_at_demo_mapping": 25
+  },
+  "request": {
+    "method": "POST",
+    "path": "/api/worker/w_rina/payout",
+    "body": {
+      "amountSen": 2500000,
+      "idempotencyKey": "multihop-<timestamp>"
+    }
+  },
+  "get_payment": {
+    "payment_hash": "0x7f3a87894a10e82fbb3e9456bc159605e6517b2ab25375eebcb941ccb3121196",
+    "status": "Success",
+    "created_at": "0x1a273800e27",
+    "last_updated_at": "0x1a273800f57",
+    "node_elapsed_ms": 304,
+    "failed_error": null,
+    "fee": "0x0",
+    "custom_records": null
+  },
+  "payout_row": {
+    "id": "b6a91990-82da-4e34-9725-c2b3436aa095",
+    "workerId": "w_rina",
+    "employerId": "emp_sari",
+    "amountSen": 2500000,
+    "kind": "manual",
+    "status": "paid",
+    "txRef": "0x7f3a87894a10e82fbb3e9456bc159605e6517b2ab25375eebcb941ccb3121196",
+    "latencyMs": 455,
+    "error": null,
+    "createdAt": 1797234101751
+  },
+  "worker_after": {
+    "pubkey": "03b2cf14cb6d799859220a9819af6dfc988f436ce4dc6cb5116f4c7d04ed01ca36",
+    "paidSen": 2500000,
+    "inFlightSen": 0,
+    "history_count": 1
+  },
+  "health": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "float = top-ups - payouts (Bu Sari Laundry)",
+        "ok": true,
+        "detail": "expected 147500000, ledger says 147500000"
+      },
+      {
+        "name": "float is not negative (Bu Sari Laundry)",
+        "ok": true,
+        "detail": "float 147500000"
+      },
+      {
+        "name": "no payment stuck in flight",
+        "ok": true,
+        "detail": "0 in flight"
+      }
+    ],
+    "database": "file"
+  },
+  "balances_shannons": {
+    "A_on_A_B": {
+      "before": 39997490000,
+      "after": 39994990000,
+      "delta": -2500000
+    },
+    "B_on_A_B": {
+      "before": 2510000,
+      "after": 5010000,
+      "delta": 2500000
+    },
+    "B_on_B_C": {
+      "before": 40000000000,
+      "after": 39997500000,
+      "delta": -2500000
+    },
+    "C_on_B_C": {
+      "before": 0,
+      "after": 2500000,
+      "delta": 2500000
+    },
+    "B_net": 0,
+    "note": "B received exactly what it sent on. C received the full payout. A paid no fee."
+  },
+  "screenshots": [
+    "docs/proof/multihop-worker.jpg",
+    "docs/proof/multihop-employer.jpg"
+  ]
+}

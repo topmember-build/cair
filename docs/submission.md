@@ -214,16 +214,19 @@ or two servers, from spending the same rupiah.
 
 **The rail boundary.** `PaymentRail` is one interface with two implementations:
 `SimulatedRail` (default) and `FnnRail`, which speaks fnn's JSON-RPC. Nothing outside
-`src/lib/rail.ts` knows what a channel is. `FnnRail` has settled a real payment on a
-funded CKB testnet channel: two fnn v0.10.1 nodes, a 600 CKB funding output, a
-2.500.000 shannon keysend, payment hash `0x25c3cc00...20949b2f`, fee `0x0`, 144 ms end
-to end. Both channel balances moved by exactly the amount paid. The run, the screenshots
-and the limits of the proof are in [`fiber-proof.md`](fiber-proof.md). Two things about
-the protocol are not in the reference and cost us real time (the
-`params: { params: {...} }` envelope and hex-encoded integers), so they are written down
-in `docs/fiber-node.md`. The float top-up is deliberately not part of the proof: with no
-employer-side node to pay an invoice, `FnnRail.deposit` refuses rather than crediting
-money nobody sent.
+`src/lib/rail.ts` knows what a channel is. `FnnRail` has settled real payments on
+funded CKB testnet channels: three fnn v0.10.1 nodes, two 600 CKB channels, a direct
+2.500.000 shannon keysend (hash `0x25c3cc00...20949b2f`, fee `0x0`, 144 ms) and a
+routed 2.500.000 shannon keysend from A to C through B (hash
+`0x7f3a8789...ccb3121196`, fee `0x0`, 455 ms). A has no channel to C; B forwarded the
+full amount and ended net zero. The forwarder's fee was set to zero for this run; at
+the default 0.1 percent the sender pays 2.500 shannons, never the worker. Every channel
+balance moved by exactly the amount paid. The run, the screenshots and the limits of the proof are in
+[`fiber-proof.md`](fiber-proof.md). Two things about the protocol are not in the
+reference and cost us real time (the `params: { params: {...} }` envelope and
+hex-encoded integers), so they are written down in `docs/fiber-node.md`. The float
+top-up is deliberately not part of the proof: with no employer-side node to pay an
+invoice, `FnnRail.deposit` refuses rather than crediting money nobody sent.
 
 **Deployment.** A single Node process with a SQLite file, or a serverless host where the
 file lands in a per-instance temporary directory. `GET /api/health` reports which one is
@@ -246,9 +249,10 @@ We would rather be believed than impressive. Every screen that moves money carri
 - Idempotent payouts, proven by a concurrent double-tap test
 - Available balance that includes work already done on a closed-but-unsettled shift
 - The `PaymentRail` interface and both adapters, including an fnn JSON-RPC client that
-  has settled a real keysend on a funded v0.10.1 testnet channel: payment hash
-  `0x25c3cc00...20949b2f`, status `Success`, fee `0x0`, 144 ms, and both channel
-  balances moved by exactly the amount paid (see `docs/fiber-proof.md`)
+  has settled real keysends on funded v0.10.1 testnet channels: direct
+  `0x25c3cc00...20949b2f` (fee `0x0`, 144 ms) and routed A -> B -> C
+  `0x7f3a8789...ccb3121196` (fee `0x0`, 455 ms), with every channel balance moving by
+  exactly the amount paid (see `docs/fiber-proof.md`)
 
 **Simulated, and labelled in the product**
 
@@ -259,20 +263,21 @@ We would rather be believed than impressive. Every screen that moves money carri
 - A worker-hosted browser Fiber node (the adapter and COOP/COEP headers are in place,
   the node itself is not shipped)
 - The weekly receipt anchored on CKB L1
-- **Mainnet and multi-hop routing.** The real payment is a direct channel between two
-  local testnet nodes; it does not prove pathfinding, public channel gossip, or
-  liquidity on a third node. The hosted demo runs `SimulatedRail` because no Fiber
-  node is reachable from the host, and the badge says so.
+- **Mainnet and independent operators.** The real payments run on three local testnet
+  nodes we operate. The routed payment proves forwarding across two channels, not
+  pathfinding across a public graph of independent nodes or liquidity at scale. The
+  hosted demo runs `SimulatedRail` because no Fiber node is reachable from the host,
+  and the badge says so.
 
 ---
 
 ## 9. Roadmap
 
 **Next 30 days.** Move the real rail from a local proof to the hosted product: a
-long-running fnn node with a public endpoint, and a three-node route so the payment is
-multi-hop rather than a direct channel. Shift verification by QR at the shop. A
-disbursement partner for fiat cash-out so the worker's last step is not "find an
-agent".
+long-running fnn node with a public endpoint, and replace our forwarder with
+independent peers, so the route is not three processes on one laptop. Shift
+verification by QR at the shop. A disbursement partner for fiat cash-out so the
+worker's last step is not "find an agent".
 
 **Next 90 days.** Worker-hosted browser node, so a worker holds their own keys by
 default. Timesheet and payroll import for shops that already use a simple tool. Indonesian

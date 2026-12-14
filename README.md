@@ -8,9 +8,10 @@
 
 **Live demo:** <https://use-cair.vercel.app>. **Code:** <https://github.com/topmember-build/cair>
 
-**Real testnet proof:** two fnn v0.10.1 nodes, a funded CKB channel, a settled keysend
-with fee 0. Hash, balances and screenshots: [`docs/fiber-proof.md`](docs/fiber-proof.md).
-The hosted demo runs the simulated rail and labels it.
+**Real testnet proof:** three fnn v0.10.1 nodes, two funded CKB channels, a direct
+keysend and a routed keysend (A -> B -> C), both fee 0. Hashes, balances and
+screenshots: [`docs/fiber-proof.md`](docs/fiber-proof.md). The hosted demo runs the
+simulated rail and labels it.
 
 A worker at a laundry earns Rp 2.300 in half an hour. No bank or e-wallet will move
 that amount, because the flat fee for a transfer is larger than the wage itself. So
@@ -110,19 +111,24 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
 `FnnRail` is the only place that knows RPC method names or payload shapes. If the node
 disagrees with us, exactly one file changes.
 
-**This adapter has settled a real payment on testnet.** On 14 December 2026 two fnn
-v0.10.1 nodes opened a 600 CKB channel (A funded 500, B auto-accepted 100, 200 CKB
-reserved for shutdown). Cair paid Rina Rp 25.000 as a keysend: payment hash
-`0x25c3cc00...20949b2f`, status `Success`, fee `0x0`, 144 ms end to end, and both channel
-balances moved by exactly 2.500.000 shannons. The receipt and the owner's feed are in
-[`docs/proof/`](docs/proof/); the full run, including what it does not prove, is in
-[`docs/fiber-proof.md`](docs/fiber-proof.md).
+**This adapter has settled real payments on testnet.** On 14 December 2026 three fnn
+v0.10.1 nodes opened two 600 CKB channels (A funded 500 to B, B funded 500 to C, each
+acceptor reserved 100). Cair paid Rina twice. The direct keysend to B was Rp 25.000:
+hash `0x25c3cc00...20949b2f`, status `Success`, fee `0x0`, 144 ms. The routed payment
+to C, which has no channel to A, was also Rp 25.000: hash `0x7f3a8789...ccb3121196`,
+`Success`, fee `0x0`, 455 ms, with B forwarding and ending net zero. B's forwarding
+fee on B-C was set to zero for this run; the default 0.1 percent would be paid by the
+sender, never the worker. Both runs moved exactly 2.500.000 shannons on every channel.
+Receipts, both owner feeds and the raw
+node values are in [`docs/proof/`](docs/proof/); the full record, including what it
+does not prove, is in [`docs/fiber-proof.md`](docs/fiber-proof.md).
 
 The hosted demo stays on `SimulatedRail` because no Fiber node is reachable from
 Vercel. The badge on every screen says which rail moved the money.
 
-What the proof does not cover: multi-hop routing, mainnet, fiat cash-out, or a
-worker-hosted browser node. Those are roadmap, not claims. Check a node yourself with:
+What the proof does not cover: mainnet, fiat cash-out, a worker-hosted browser node, or
+routing across independent operators. All three nodes are local processes we run. Those
+are roadmap, not claims. Check a node yourself with:
 
 ```bash
 npm run rail:check

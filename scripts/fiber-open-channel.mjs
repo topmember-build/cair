@@ -12,6 +12,7 @@
  *   FNN_CHANNEL_CKB    channel capacity in CKB (default 500)
  *   FNN_PEER_FUNDING_CKB peer's own contribution if it needs an explicit accept (default 100)
  *   FNN_PEER_ADDR      peer multiaddr          (default built from pubkey + 8238)
+ *   FNN_CHANNEL_PUBLIC set to 1 to open a public (announced) channel
  *
  * It is idempotent: if a channel to the peer already exists it reuses it, and if
  * the peer has not auto-accepted yet it accepts on the peer's behalf.
@@ -22,6 +23,7 @@ const A = process.env.FNN_RPC_URL ?? "http://127.0.0.1:8227";
 const B = process.env.FNN_PEER_RPC_URL ?? "http://127.0.0.1:8237";
 const CKB = Number(process.env.FNN_CHANNEL_CKB ?? "500");
 const P2P_PORT = Number(process.env.FNN_PEER_P2P_PORT ?? "8238");
+const PUBLIC = process.env.FNN_CHANNEL_PUBLIC === "1" || process.env.FNN_CHANNEL_PUBLIC === "true";
 
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
@@ -91,8 +93,8 @@ async function main() {
   let channel = findChannel(await call(A, "list_channels", { include_closed: false }), b.pubkey);
   if (!channel) {
     const amount = hex(CKB * 1e8);
-    console.log(`  opening channel: ${CKB} CKB (${amount} shannons), private`);
-    const opened = await call(A, "open_channel", { pubkey: b.pubkey, funding_amount: amount, public: false });
+    console.log(`  opening channel: ${CKB} CKB (${amount} shannons), ${PUBLIC ? "public" : "private"}`);
+    const opened = await call(A, "open_channel", { pubkey: b.pubkey, funding_amount: amount, public: PUBLIC });
     console.log(`  temporary_channel_id ${opened.temporary_channel_id}`);
   } else {
     console.log(`  reusing channel: ${describe(channel)}`);

@@ -90,6 +90,21 @@ The peer must fund its own side: fnn auto-accepts with 100 CKB
 the funding cell for the shutdown output and fee. A 500 CKB open produces a 600 CKB
 funding output and 400 CKB of spendable balance on the opener.
 
+For the routed run, the same script opens B -> C with the opener's RPC moved to B and
+a public channel:
+
+```bash
+FNN_RPC_URL=http://127.0.0.1:8237 \
+FNN_PEER_RPC_URL=http://127.0.0.1:8247 \
+FNN_PEER_P2P_PORT=8248 \
+FNN_CHANNEL_CKB=500 \
+FNN_CHANNEL_PUBLIC=1 \
+node scripts/fiber-open-channel.mjs
+```
+
+C had its own key, its own faucet funding, and only one channel (to B), so the payment
+from A had to be forwarded.
+
 If the open is submitted before the peer has CKB, fnn is explicit:
 
 ```
@@ -111,6 +126,7 @@ at a testnet CKB node you control.
 | Invoice-based float top-up in the product | **not in this build**: `FnnRail.deposit` refuses, because there is no employer-side node to pay the invoice |
 | `send_payment` payload is accepted by the node | **verified** |
 | A funded channel and an actual keysend | **verified 2026-12-14**: 600 CKB funding output, `ChannelReady`, 2.500.000 shannon keysend, fee `0x0`. See [`fiber-proof.md`](fiber-proof.md) |
+| A routed keysend with no direct channel | **verified 2026-12-14**: A -> B -> C, B forwarded 2.500.000 shannons and ended net zero, fee `0x0`. See section 4 of [`fiber-proof.md`](fiber-proof.md) |
 
 The channel was opened with testnet CKB from the Nervos faucet. The website is the
 usual way in; the claim API also accepted a direct POST:
@@ -121,7 +137,8 @@ curl -s https://faucet-api.nervos.org/claim_events \
   -d '{"claim_event":{"address_hash":"ckt1...","amount":"10000"}}'
 ```
 
-Both nodes received 10.000 CKB (claims 709665 and 709669) and confirmed on chain.
+All three nodes received 10.000 CKB (claims 709665, 709669 and 709670) and confirmed
+on chain.
 
 The product still runs on `SimulatedRail` by default and says so on every screen.
 `CAIR_RAIL=fnn` shows **FIBER TESTNET / n CHANNELS** when a channel is ready,
@@ -147,4 +164,4 @@ curl -s -X POST http://127.0.0.1:3000/api/worker/w_rina/payout \
 
 `FnnRail` maps `amountSen` to shannons 1:1, so Rp 25.000 became 0.025 CKB in this
 run. That is a demo mapping, not an exchange rate. The full evidence, including the
-payment hash and both nodes' balances, is in [`fiber-proof.md`](fiber-proof.md).
+payment hashes and every channel balance, is in [`fiber-proof.md`](fiber-proof.md).

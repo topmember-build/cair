@@ -48,8 +48,9 @@ and remember one number.
 
 - Do not show a fake success receipt while `CAIR_RAIL=simulated` without saying so. The
   badge is on screen for exactly this reason; if it is hidden in the frame, say it.
-- Do not call the real payment multi-hop or mainnet. It is one direct channel on testnet;
-  the proof page states that in the first paragraph.
+- Do not call this take multi-hop or mainnet. The recording is one direct channel on
+  testnet; the separate routed run (A -> B -> C) is documented in `fiber-proof.md` and
+  is not in this video.
 - Do not speed up the counter. Real time is the argument.
 - Do not read the roadmap. The last ten seconds are for the one sentence that makes
   someone want to try it.
