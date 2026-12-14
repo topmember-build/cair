@@ -41,23 +41,24 @@ The employer feed carries its first eight characters and the 377 ms round trip.
 
 ## Narration
 
-Record at about 2.5 words per second; the cut leaves room to breathe. If a line
-runs long, drop the bracketed words.
+Recorded in Indonesian, one line per clip, each line starting 0.2 to 0.3 seconds
+after the In time. Read at 1.6 to 2.5 words per second. Every number here is on
+screen in the shot it is read over.
 
 | In | Line |
 | --- | --- |
 | 0:00 | Gaji yang cair saat kamu kerja. Ini Cair. |
 | 0:05 | Rina sudah kerja sembilan puluh menit. Dia dapat tiga puluh enam ribu, dan bisa ambil sekarang juga. |
-| 0:12 | Masalahnya bukan bank. E-wallet motong dua ribu lima ratus sampai enam ribu lima ratus per transfer. Buat upah dua ribu tiga ratus, biayanya lebih besar dari upahnya. |
-| 0:22 | Ada delapan puluh lima koma tujuh juta pekerja informal di Indonesia. Itu lima puluh tujuh koma sembilan persen dari semua yang bekerja. |
-| 0:28 | Tiga langkah: pemilik isi saldo, gaji naik per detik, pekerja tarik kapan saja. Pekerja tidak pernah bayar. |
-| 0:34 | Pemilik laundry isi saldo satu setengah juta lewat satu channel Fiber. Uangnya disisihkan sebelum kerja dimulai, jadi ini bukan pinjaman. [Hari ini belum ada yang dibayar.] |
+| 0:12 | Bukan soal bank. E-wallet potong dua ribu lima ratus sampai enam ribu lima ratus. Upah dua ribu tiga ratus: biayanya lebih besar dari upahnya. |
+| 0:22 | Delapan puluh lima koma tujuh juta pekerja informal. Itu lima puluh tujuh koma sembilan persen. |
+| 0:28 | Tiga langkah: pemilik isi saldo, gaji naik tiap detik, tarik kapan saja. Pekerja bayar nol. |
+| 0:34 | Pemilik laundry isi saldo satu setengah juta lewat satu channel Fiber. Uangnya disisihkan sebelum kerja dimulai, jadi ini bukan pinjaman. Hari ini belum ada yang dibayar, jadi saldo float-nya masih penuh. |
 | 0:48 | Saldo Rina naik tiap detik. Dia pilih sepuluh ribu, lalu tarik. |
 | 0:54 | Kurang dari setengah detik. Biaya nol. Hash ini dari keysend sungguhan, dan saldo channel benar-benar bergerak. |
-| 1:01 | Saldo langsung turun, dan hitungannya jalan lagi. [Riwayat mencatat nol koma tiga delapan detik.] |
+| 1:01 | Saldo langsung turun, dan hitungannya jalan lagi. Dia masih di shift. |
 | 1:06 | Di sisi pemilik, pembayaran itu muncul: sepuluh ribu, tiga ratus tujuh puluh tujuh milidetik. Float turun, buku tetap seimbang. |
 | 1:14 | Bukti dari take yang sama. Node fnn nol koma sepuluh koma satu, satu channel, testnet CKB. |
-| 1:20 | ChannelReady. Satu peer, satu channel terisi. Angka pembayaran di video ini datang dari node itu. |
+| 1:20 | ChannelReady. Satu peer, satu channel. Saldo channel itu yang bergerak tadi. Angka pembayaran di video ini datang dari node itu. |
 | 1:28 | Demo publik pakai rail simulasi. Video ini pakai Fiber asli. Bedanya kami tulis di produk. |
 | 1:34 | Cair. Gaji yang cair saat kamu kerja. Buat pemilik tiga sampai lima puluh orang. Coba di use-cair titik vercel titik app. |
 
