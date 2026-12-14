@@ -27,6 +27,7 @@ export default function WorkerPage() {
   const [selected, setSelected] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
+  const [receipt, setReceipt] = useState<Payout | null>(null);
 
   useEffect(() => {
     const param = new URLSearchParams(window.location.search).get("w");
@@ -48,6 +49,15 @@ export default function WorkerPage() {
     const timer = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(timer);
   }, [shiftId]);
+
+  useEffect(() => {
+    if (!receipt) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setReceipt(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [receipt]);
 
   const clock = now || data?.now || 0;
 
@@ -82,10 +92,10 @@ export default function WorkerPage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error?.message ?? "Gagal mengirim");
       const payout = json.payout as Payout;
-      setToast({
-        kind: "ok",
-        text: `${formatIDR(payout.amountSen)} masuk dalam ${seconds(payout.latencyMs ?? 0)} detik. Biaya Rp 0 (di agen: Rp 5.000)`,
-      });
+      // Keep the proof on screen: the full payment hash is the difference
+      // between a demo of a receipt and the receipt.
+      setReceipt(payout);
+      setToast(null);
       setSelected(null);
       await refetch();
     } catch (err) {
@@ -127,6 +137,7 @@ export default function WorkerPage() {
 
   const initials = (data?.worker.name ?? "R").slice(0, 1).toUpperCase();
   const history = data?.history ?? [];
+  const isRealRail = data?.rail?.kind === "fnn" && data.rail.reachable;
 
   return (
     <div className="page">
@@ -348,6 +359,72 @@ export default function WorkerPage() {
           </div>
         </div>
       </main>
+
+      {receipt ? (
+        <div
+          className="receipt-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="receipt-title"
+          onClick={() => setReceipt(null)}
+        >
+          <div className="receipt-card" onClick={(event) => event.stopPropagation()}>
+            <div className="receipt-head">
+              <div className="receipt-check" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="19"
+                  height="19"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 12.5l5.2 5.2L20 6.8" />
+                </svg>
+              </div>
+              <div>
+                <div className="eyebrow">Pembayaran Fiber terkirim</div>
+                <div className="receipt-title" id="receipt-title">
+                  {formatIDR(receipt.amountSen)}
+                </div>
+                <div className="receipt-sub">
+                  Masuk dalam {seconds(receipt.latencyMs ?? 0)} detik / biaya Rp 0
+                </div>
+              </div>
+            </div>
+
+            <div className="receipt-grid">
+              <div>
+                <div className="stat-label">Rail</div>
+                <div style={{ marginTop: 6 }}>
+                  <RailBadge rail={data?.rail} />
+                </div>
+              </div>
+              <div>
+                <div className="stat-label">Status</div>
+                <div className="receipt-strong">Terselesaikan</div>
+              </div>
+            </div>
+
+            <div className="receipt-hash">
+              <div className="stat-label">Payment hash</div>
+              <code>{receipt.txRef ?? "menunggu"}</code>
+            </div>
+
+            <div className="receipt-note">
+              {isRealRail
+                ? "Keysend nyata di CKB testnet. Saldo channel bergerak sebesar jumlah ini."
+                : "Pembayaran disimulasikan. Tidak ada dana nyata yang bergerak di layar ini."}
+            </div>
+
+            <button className="btn btn-primary btn-block" onClick={() => setReceipt(null)}>
+              Tutup bukti
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

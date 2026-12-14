@@ -938,6 +938,113 @@ body::before {
   }
 }
 
+.receipt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(16, 26, 22, 0.42);
+  backdrop-filter: blur(7px);
+  animation: receipt-fade 180ms ease;
+}
+
+.receipt-card {
+  width: min(540px, 100%);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 26px;
+  box-shadow:
+    0 30px 80px -30px rgba(16, 26, 22, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  animation: rise 240ms ease;
+}
+
+.receipt-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.receipt-check {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--mint-soft);
+  color: var(--mint-deep);
+  border: 1px solid rgba(11, 157, 104, 0.22);
+}
+
+.receipt-title {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-sub {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--ink-50);
+}
+
+.receipt-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 18px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.receipt-strong {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.receipt-hash {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(16, 26, 22, 0.045);
+  border: 1px solid var(--line);
+}
+
+.receipt-hash code {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+.receipt-note {
+  margin: 14px 0 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-50);
+}
+
+@keyframes receipt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .worker-copy h2 {
   margin-top: 0;
 }
