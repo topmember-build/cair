@@ -60,7 +60,7 @@ export default async function Home() {
                 <strong>85,7 juta</strong> pekerja informal di Indonesia
               </span>
               <span>
-                <strong>57,9%</strong> dari 147,9 juta pekerja (BPS, 2026)
+                <strong>57,9%</strong> dari 147,98 juta pekerja (BPS, Agustus 2026)
               </span>
             </div>
           </div>

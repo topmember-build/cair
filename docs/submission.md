@@ -41,8 +41,8 @@ fnn v0.10.1 nodes, fee `0x0`, with the hash and screenshots in
 | | |
 | --- | --- |
 | Informal workers in Indonesia | **85,73 juta** |
-| Share of all employed (147,91 juta) | **57,93%** |
-| Source | BPS *Keadaan Angkatan Kerja*, August 2026 release (published November 2026) |
+| Share of all employed (147,98 juta) | **57,93%** |
+| Source | BPS *Keadaan Angkatan Kerja Indonesia*, August 2026 (released 5 November 2026): [BPS press releases](https://www.bps.go.id/id/pressrelease), reported with the full figures by [Kompas, 5 November 2026](https://money.kompas.com/read/2026/11/05/142612926/pekerja-formal-bertambah-410000-orang-tapi-pekerja-informal-masih-dominan) |
 
 These are the people who are paid in cash, weekly, at the end of a shift, with no
 payslip and no payroll system. They are not unbanked in the way development literature
@@ -293,12 +293,10 @@ capital for the neighbourhood.
 
 ## 10. Team
 
-> *[Fill in with the real names, roles and one line of relevant history each. Judges
-> weight this section heavily and it is the only part of this document that cannot be
-> written for you.]*
-
-- **[Name]**: product and engineering. Built the ledger, the accrual model and both
-  rail adapters.
+Solo build. One person, the repo owner
+([@topmember-build](https://github.com/topmember-build)), did the product, the design
+and the engineering: the ledger and accrual model, both rail adapters, the API, the UI,
+the test suite and the testnet proof. No teammates, contractors or agencies are claimed.
 
 ---
 
