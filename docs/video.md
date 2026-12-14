@@ -41,7 +41,7 @@ runs long, drop the bracketed words.
 | --- | --- |
 | 0:00 | Gaji yang cair saat kamu kerja. Ini Cair. |
 | 0:05 | Rina sudah kerja sembilan puluh menit. Dia dapat tiga puluh enam ribu, dan bisa ambil sekarang juga. |
-| 0:12 | Masalahnya bukan bank. E-wallet motong dua ribu sampai enam ribu per transfer. Buat upah dua ribu tiga ratus, biayanya lebih besar dari upahnya. |
+| 0:12 | Masalahnya bukan bank. E-wallet motong dua ribu lima ratus sampai enam ribu lima ratus per transfer. Buat upah dua ribu tiga ratus, biayanya lebih besar dari upahnya. |
 | 0:22 | Ada delapan puluh lima koma tujuh juta pekerja informal di Indonesia. Itu lima puluh tujuh koma sembilan persen dari semua yang bekerja. |
 | 0:28 | Tiga langkah: pemilik isi saldo, gaji naik per detik, pekerja tarik kapan saja. Pekerja tidak pernah bayar. |
 | 0:34 | Pemilik laundry isi saldo satu setengah juta lewat satu channel Fiber. Uangnya disisihkan sebelum kerja dimulai, jadi ini bukan pinjaman. [Hari ini belum ada yang dibayar.] |
