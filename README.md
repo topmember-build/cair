@@ -8,6 +8,10 @@
 
 **Live demo:** <https://use-cair.vercel.app>. **Code:** <https://github.com/topmember-build/cair>
 
+**Real testnet proof:** two fnn v0.10.1 nodes, a funded CKB channel, a settled keysend
+with fee 0. Hash, balances and screenshots: [`docs/fiber-proof.md`](docs/fiber-proof.md).
+The hosted demo runs the simulated rail and labels it.
+
 A worker at a laundry earns Rp 2.300 in half an hour. No bank or e-wallet will move
 that amount, because the flat fee for a transfer is larger than the wage itself. So
 wages batch into a weekly payout, and when cash runs out mid-cycle the worker borrows

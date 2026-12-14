@@ -30,6 +30,10 @@ as the first: nothing.
 `https://use-cair.vercel.app`. Open `/employer` and `/worker`. No login, no setup: the demo
 opens on a funded shop with a worker already mid-shift.
 
+**Proof.** A 2.500.000 shannon keysend settled on a funded CKB testnet channel between two
+fnn v0.10.1 nodes, fee `0x0`, with the hash and screenshots in
+[`docs/fiber-proof.md`](fiber-proof.md).
+
 ---
 
 ## 2. The problem, in numbers
