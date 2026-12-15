@@ -1,8 +1,8 @@
 # The demo video
 
-Delivered cut: **1:44.9**, 1920x1080, 30 fps, H.264 + AAC. No voiceover; the
-music bed and the UI effects are mixed against the cut, and the narration below
-is recorded separately.
+Delivered cut: **1:44.9**, 1920x1080, 30 fps, H.264 + AAC, English voiceover,
+and burned-in bilingual captions: Indonesian on top, English underneath. The
+picture and the cut are unchanged from the silent master.
 
 The rule stays the same: **state the impossible thing first, prove it second,
 be honest third.** The hosted demo is simulated. This footage is a local build
@@ -41,26 +41,32 @@ The employer feed carries its first eight characters and the 377 ms round trip.
 
 ## Narration
 
-Recorded in Indonesian, one line per clip, each line starting 0.2 to 0.3 seconds
-after the In time. Read at 1.6 to 2.5 words per second. Every number here is on
-screen in the shot it is read over.
+Recorded in English from the fitted read, one line per clip, each line starting
+0.2 to 0.3 seconds after the In time. Read at 1.8 to 2.2 words per second, 200
+words over the 14 slots. Every number here is on screen in the shot it is read
+over.
+
+The captions are part of the delivered picture: 29 cues, Indonesian above and
+English below, timed to the measured voice and to the cuts. Long lines are split
+into two cues so the pair stays readable, and the card sits above the in-video
+footers. Because they are burned in, they play in any player and on any phone.
 
 | In | Line |
 | --- | --- |
-| 0:00 | Gaji yang cair saat kamu kerja. Ini Cair. |
-| 0:05 | Rina sudah kerja sembilan puluh menit. Dia dapat tiga puluh enam ribu, dan bisa ambil sekarang juga. |
-| 0:12 | Bukan soal bank. E-wallet potong dua ribu lima ratus sampai enam ribu lima ratus. Upah dua ribu tiga ratus: biayanya lebih besar dari upahnya. |
-| 0:22 | Delapan puluh lima koma tujuh juta pekerja informal. Itu lima puluh tujuh koma sembilan persen. |
-| 0:28 | Tiga langkah: pemilik isi saldo, gaji naik tiap detik, tarik kapan saja. Pekerja bayar nol. |
-| 0:34 | Pemilik laundry isi saldo satu setengah juta lewat satu channel Fiber. Uangnya disisihkan sebelum kerja dimulai, jadi ini bukan pinjaman. Hari ini belum ada yang dibayar, jadi saldo float-nya masih penuh. |
-| 0:48 | Saldo Rina naik tiap detik. Dia pilih sepuluh ribu, lalu tarik. |
-| 0:54 | Kurang dari setengah detik. Biaya nol. Hash ini dari keysend sungguhan, dan saldo channel benar-benar bergerak. |
-| 1:01 | Saldo langsung turun, dan hitungannya jalan lagi. Dia masih di shift. |
-| 1:06 | Di sisi pemilik, pembayaran itu muncul: sepuluh ribu, tiga ratus tujuh puluh tujuh milidetik. Float turun, buku tetap seimbang. |
-| 1:14 | Bukti dari take yang sama. Node fnn nol koma sepuluh koma satu, satu channel, testnet CKB. |
-| 1:20 | ChannelReady. Satu peer, satu channel. Saldo channel itu yang bergerak tadi. Angka pembayaran di video ini datang dari node itu. |
-| 1:28 | Demo publik pakai rail simulasi. Video ini pakai Fiber asli. Bedanya kami tulis di produk. |
-| 1:34 | Cair. Gaji yang cair saat kamu kerja. Buat pemilik tiga sampai lima puluh orang. Coba di use-cair titik vercel titik app. |
+| 0:00 | Wages that stream while you work. This is Cair. |
+| 0:05 | Rina has worked ninety minutes. She has earned thirty-six thousand rupiah, and can take it now. |
+| 0:12 | E-wallets charge two thousand five hundred to six thousand five hundred. On a two-thousand-three-hundred wage, the fee is bigger. |
+| 0:22 | Eighty-five point seven million informal workers. Fifty-seven point nine percent. |
+| 0:28 | Three steps: fund the float, accrue per second, withdraw anytime. Workers pay zero. |
+| 0:34 | The laundry owner funds one and a half million over one Fiber channel. It is set aside before work starts, so it is not a loan. Nothing paid yet. |
+| 0:48 | Rina's balance rises every second. She picks ten thousand, and withdraws. |
+| 0:54 | Under half a second. Zero fee. A real keysend. The channel balance moved. |
+| 1:01 | The balance drops, then climbs again. Still on shift. |
+| 1:06 | The payout appears: ten thousand, three hundred seventy-seven milliseconds. The float drops, the books balance. |
+| 1:14 | Proof from the same take. fnn 0.10.1, testnet CKB. |
+| 1:20 | ChannelReady. One peer, one channel. That is where it settled. The payment numbers came from that node. |
+| 1:28 | The demo is simulated. This video is real Fiber on testnet. |
+| 1:34 | Cair. Wages that stream while you work. For shops of three to fifty. Try use-cair dot vercel dot app. |
 
 ## The mix
 
@@ -68,8 +74,9 @@ screen in the shot it is read over.
 - Effects on the cut: whooshes at each scene change, a click on the 10.000 chip
   and on Tarik, a chime when the receipt lands, type ticks on the hash, key ticks
   in the terminal, a low hit under the proof card and the end card.
-- Delivered at -21.0 LUFS integrated, -6.6 dBFS true peak, so a voiceover can sit
-  on top without clipping. Pull the bed to about 20% under the voice.
+- The bed alone is mastered at -21.0 LUFS integrated, -6.6 dBFS true peak. With
+  the English read the delivered mix measures -15.4 LUFS integrated, -0.7 dBFS
+  true peak, LRA 3.4, and no clipped samples.
 
 ## Do not
 
