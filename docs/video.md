@@ -59,7 +59,7 @@ footers. Because they are burned in, they play in any player and on any phone.
 | --- | --- |
 | 0:00 | Wages that stream while you work. This is Cair. |
 | 0:05 | Rina has worked ninety minutes. She has earned thirty-six thousand rupiah, and can take it now. |
-| 0:12 | E-wallets charge two thousand five hundred to six thousand five hundred. On a two-thousand-three-hundred wage, the fee is bigger. |
+| 0:12 | E-wallets charge two thousand five hundred to six thousand five hundred. On ten thousand rupiah, that is twenty-five to sixty-five percent. |
 | 0:22 | Eighty-five point seven million informal workers. Fifty-seven point nine percent. |
 | 0:28 | Three steps: set the float aside, accrue per second, withdraw anytime. Workers pay zero. |
 | 0:34 | The float is one and a half million rupiah, set aside before work starts. It is not a loan. Nothing paid yet. |

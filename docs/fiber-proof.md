@@ -350,6 +350,11 @@ against the same node A and the same A-B channel. It paid the worker **Rp 10.000
 | Channel at take start | A 39.992.990.000 / B 7.010.000 shannons |
 | Channel after (arithmetic) | A 39.991.990.000 / B 8.010.000 shannons |
 
+![The worker wallet at the end of the video take](proof/video-receipt.png)
+
+A frame lifted from the delivered cut, not a fresh screenshot: Rp 10.000 already
+received, 0,38 detik, and the history row `0xd85bf1...` for the same payment.
+
 The take's raw values are in [`proof/video-take.json`](proof/video-take.json), with the
 node snapshot in `demo-video/assets/rail-check.txt` in the local video folder. The
 float was **seeded for the take**, exactly as the employer feed says (`Saldo awal
@@ -365,7 +370,8 @@ that channel. The channel, not the peer count, is the invariant the video claims
 
 - [`proof/worker-receipt.png`](proof/worker-receipt.png): the worker wallet after
   the payment: Rp 25.000 history row at 0,14 detik, hash `0x25c3cc...`, **FIBER
-  TESTNET / 1 CHANNEL** badge. The receipt modal itself is in the video take.
+  TESTNET / 1 CHANNEL** badge. The video take has its own receipt frame in
+  [`proof/video-receipt.png`](proof/video-receipt.png).
 - [`proof/employer-console.png`](proof/employer-console.png): the owner console
   showing the same payment, 144 ms, hash `0x25c3cc00...`, network fee Rp 0.
 - [`proof/payment.json`](proof/payment.json): the `get_payment` result, payout
@@ -381,6 +387,8 @@ that channel. The channel, not the peer count, is the invariant the video claims
 - [`proof/video-take.json`](proof/video-take.json): the take behind the 1:44.9 cut:
   Rp 10.000, 0,38 detik, hash `0xd85b...`, the node snapshot at take start, the
   employer feed at 377 ms and the float move.
+- [`proof/video-receipt.png`](proof/video-receipt.png): a frame from that cut: the
+  worker wallet with the Rp 10.000 row, `0,38 detik` and hash `0xd85bf1...`.
 
 Fiber payments are off-chain: the payment hash proves a keysend, but it is not a CKB
 transaction and has no explorer page. The on-chain anchor is the channel funding
