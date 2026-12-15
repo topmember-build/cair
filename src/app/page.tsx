@@ -43,9 +43,10 @@ export default async function Home() {
               saat kamu kerja.
             </h1>
             <p className="lede">
-              Earned wage, streaming to the minute. A worker earns Rp 2.300 in half an
-              hour. No bank or e-wallet will move that amount, because the flat fee is
-              larger than the wage. On Fiber it costs nothing and lands in under a second.
+              Earned wage, streaming to the minute. A worker earns Rp 16.000 in forty
+              minutes. No bank or e-wallet will move that amount, because the flat fee can
+              be up to two-fifths of the money. On Fiber it costs nothing and lands in
+              under a second.
             </p>
             <div className="hero-actions">
               <Link className="btn btn-primary btn-lg" href="/employer">
@@ -114,9 +115,10 @@ export default async function Home() {
             <div className="step-n">01 / FLOAT</div>
             <h3>Pemilik mengisi saldo</h3>
             <p>
-              The employer funds the float once, over a Fiber channel. Wages are reserved
-              before they are earned. This is a settlement product, not a loan, so no
-              credit licence and no interest.
+              The employer sets aside a float up front. Wages are reserved before they are
+              earned. In this demo the float is seeded; the real top-up is the next
+              integration. This is a settlement product, not a loan, so no credit licence
+              and no interest.
             </p>
           </div>
           <div className="step">
@@ -133,8 +135,9 @@ export default async function Home() {
             <h3>Tarik, atau tunggu selesai</h3>
             <p>
               Withdraw any amount at any time, or let the end of the shift settle the
-              remainder automatically. Every movement is a real Fiber payment to the
-              worker&apos;s own node.
+              remainder automatically. On the Fiber rail every payout is a real keysend to
+              the worker&apos;s node. This hosted demo runs the simulated rail and says so in
+              the badge, so nothing here leaves the app.
             </p>
           </div>
         </div>
@@ -156,8 +159,8 @@ export default async function Home() {
             <dl className="kv">
               <dt>Primitives</dt>
               <dd>
-                Fiber channels, invoices, keysend, UDT (RUSD), hosted hub node, browser
-                node
+                Fiber channels, invoices, keysend, UDT (RUSD), hosted hub node. A browser
+                node is road map, not shipped.
               </dd>
               <dt>Reserve</dt>
               <dd>Employer float, reserved before work begins</dd>
@@ -170,10 +173,18 @@ export default async function Home() {
             <div className="note-strip">
               <span className="dot dot-amber" style={{ marginTop: 6 }} />
               <div>
-                <strong>What is real in this build.</strong> Float, accrual, ledger,
-                idempotent payouts and the browser wire are real code with tests. Fiat
-                cash-out, the employer&apos;s bank top-up and KYC are mocked road-map items
-                and are labelled as such in the product.
+                <strong>What is real in this build.</strong> Float accounting, accrual,
+                the ledger, idempotent payouts and direct Fiber keysend are real code with
+                tests. Seeded float top-up, fiat cash-out and KYC are road map and are
+                labelled as such. This hosted demo runs the simulated rail.
+              </div>
+            </div>
+            <div className="note-strip">
+              <span className="dot dot-amber" style={{ marginTop: 6 }} />
+              <div>
+                <strong>Hosted demo data.</strong> The public site runs on a serverless
+                instance with a temporary database, so a new instance reseeds the shop.
+                The Dockerfile plus a volume is the persistent path.
               </div>
             </div>
             <div className="note-strip">
@@ -197,7 +208,11 @@ export default async function Home() {
           </div>
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
             <RailBadge rail={rail} />
-            <span className="tiny">fnn v0.10.1 / CKB testnet</span>
+            <span className="tiny">
+              {rail?.kind === "fnn"
+                ? "fnn v0.10.1 / CKB testnet"
+                : "simulated rail / no node connected"}
+            </span>
           </div>
         </div>
       </footer>

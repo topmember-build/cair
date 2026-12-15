@@ -1,8 +1,9 @@
 # The demo video
 
 Delivered cut: **1:44.9**, 1920x1080, 30 fps, H.264 + AAC, English voiceover,
-and burned-in bilingual captions: Indonesian on top, English underneath. The
-picture and the cut are unchanged from the silent master.
+and burned-in bilingual captions: Indonesian on top, English underneath. The cut
+and the underlying shots are unchanged from the silent master; the captions are
+burned on top of the picture.
 
 The rule stays the same: **state the impossible thing first, prove it second,
 be honest third.** The hosted demo is simulated. This footage is a local build
@@ -37,7 +38,10 @@ light grain over the whole cut.
 
 The receipt and the proof card carry the same hash:
 `0xd85bf1f2281fce2ca45b8588f2403bd8f4db4e18026bd23125eb43a6c335156f`.
-The employer feed carries its first eight characters and the 377 ms round trip.
+The employer feed carries its first eight characters and the 377 ms round trip. The
+float was seeded for the take, and the employer feed says `Saldo awal demo`; the
+three-step card says the float is set aside, not funded over Fiber. The raw values are
+recorded in `docs/proof/video-take.json`.
 
 ## Narration
 
@@ -57,8 +61,8 @@ footers. Because they are burned in, they play in any player and on any phone.
 | 0:05 | Rina has worked ninety minutes. She has earned thirty-six thousand rupiah, and can take it now. |
 | 0:12 | E-wallets charge two thousand five hundred to six thousand five hundred. On a two-thousand-three-hundred wage, the fee is bigger. |
 | 0:22 | Eighty-five point seven million informal workers. Fifty-seven point nine percent. |
-| 0:28 | Three steps: fund the float, accrue per second, withdraw anytime. Workers pay zero. |
-| 0:34 | The laundry owner funds one and a half million over one Fiber channel. It is set aside before work starts, so it is not a loan. Nothing paid yet. |
+| 0:28 | Three steps: set the float aside, accrue per second, withdraw anytime. Workers pay zero. |
+| 0:34 | The float is one and a half million rupiah, set aside before work starts. It is not a loan. Nothing paid yet. |
 | 0:48 | Rina's balance rises every second. She picks ten thousand, and withdraws. |
 | 0:54 | Under half a second. Zero fee. A real keysend. The channel balance moved. |
 | 1:01 | The balance drops, then climbs again. Still on shift. |

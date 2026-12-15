@@ -169,7 +169,8 @@ export default function WorkerPage() {
           <p>
             Nothing here is a credit line. The money is already reserved in the
             employer&apos;s float before the work starts; a withdrawal is only the moment
-            that reserved money is settled to her own node.
+            that reserved money is settled. On the Fiber rail it lands in the worker&apos;s
+            own node; this hosted demo runs the simulated rail.
           </p>
 
           <div style={{ marginTop: 22, maxWidth: 320 }}>

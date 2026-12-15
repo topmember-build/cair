@@ -16,6 +16,8 @@ type Health = {
 type EmployerPayload = EmployerView & {
   rail: RailSummary;
   health: Health;
+  database: "file" | "temporary" | "memory" | "unopened";
+  resetEnabled: boolean;
   now: number;
 };
 
@@ -58,9 +60,11 @@ export default function EmployerPage() {
         sub:
           topup.txRef === "0xseed"
             ? "Saldo awal demo"
-            : topup.txRef
+            : topup.rail === "fnn" && topup.txRef
               ? `Fiber / ${topup.txRef.slice(0, 10)}...`
-              : "Fiber",
+              : topup.txRef
+                ? `Simulasi / ${topup.txRef.slice(0, 10)}...`
+                : "Simulasi",
       });
     }
 
@@ -111,7 +115,15 @@ export default function EmployerPage() {
   }
 
   async function resetDemo() {
-    await fetch("/api/demo/reset", { method: "POST" });
+    const res = await fetch("/api/demo/reset", { method: "POST" });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      setToast({
+        kind: "bad",
+        text: json?.error?.message ?? "Reset is disabled on this deployment.",
+      });
+      return;
+    }
     setToast({ kind: "ok", text: "Demo direset ke kondisi awal." });
     await refetch();
   }
@@ -180,9 +192,13 @@ export default function EmployerPage() {
             <div className="stat-hint">Semua penarikan + sisa shift</div>
           </div>
           <div className="stat">
-            <div className="stat-label">Biaya jaringan</div>
+            <div className="stat-label">Biaya ke pekerja</div>
             <div className="stat-value">Rp 0</div>
-            <div className="stat-hint">Fiber keysend, 0 biaya per gerakan</div>
+            <div className="stat-hint">
+              {data?.rail?.kind === "fnn"
+                ? "Fiber keysend; routing fees, if any, are employer-side"
+                : "On the Fiber rail; this hosted demo is simulated"}
+            </div>
           </div>
         </div>
 
@@ -307,6 +323,17 @@ export default function EmployerPage() {
                 : "Buku kas seimbang: float = isi saldo - pembayaran."}
             </div>
 
+            {data?.database && data.database !== "file" ? (
+              <div className="note-strip">
+                <span className="dot dot-amber" style={{ marginTop: 6 }} />
+                <div>
+                  <strong>Demo data is {data.database}.</strong> A new server instance
+                  reseeds the shop; the ledger does not persist across instances. Run the
+                  Dockerfile with a volume for a persistent demo.
+                </div>
+              </div>
+            ) : null}
+
             <div className="note-strip">
               <span className="dot" style={{ marginTop: 6 }} />
               <div>
@@ -317,9 +344,11 @@ export default function EmployerPage() {
               </div>
             </div>
 
-            <button className="btn btn-ghost btn-block" onClick={resetDemo}>
-              Reset demo
-            </button>
+            {data?.resetEnabled ? (
+              <button className="btn btn-ghost btn-block" onClick={resetDemo}>
+                Reset demo
+              </button>
+            ) : null}
           </div>
         </div>
       </main>
@@ -327,10 +356,14 @@ export default function EmployerPage() {
       <footer className="footer">
         <div className="wrap row-between" style={{ flexWrap: "wrap" }}>
           <span className="tiny">
-            Simulasi biaya: tarik tunai e-wallet Rp 2.500-6.500 per transaksi; Fiber keysend
-            Rp 0.
+            Simulasi biaya: tarik tunai e-wallet Rp 2.500-6.500 per transaksi; Fiber
+            keysend Rp 0 di rail Fiber.
           </span>
-          <span className="tiny">fnn v0.10.1 / CKB testnet</span>
+          <span className="tiny">
+            {data?.rail?.kind === "fnn"
+              ? "fnn v0.10.1 / CKB testnet"
+              : "simulated rail / no node connected"}
+          </span>
         </div>
       </footer>
     </div>

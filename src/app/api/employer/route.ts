@@ -1,4 +1,5 @@
-import { DEMO_EMPLOYER_ID, getStore } from "@/lib/server";
+import { DEMO_EMPLOYER_ID, getStore, resetAllowed } from "@/lib/server";
+import { dbNote } from "@/lib/db";
 import { getRail } from "@/lib/rail";
 import { fail, ok } from "@/lib/api";
 
@@ -12,6 +13,8 @@ export async function GET() {
       ...store.employerView(DEMO_EMPLOYER_ID),
       rail: await getRail().status(),
       health: store.health(),
+      database: dbNote(),
+      resetEnabled: resetAllowed(),
       now: Date.now(),
     });
   } catch (error) {

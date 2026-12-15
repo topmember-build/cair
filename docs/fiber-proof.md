@@ -21,8 +21,9 @@ Nothing here is a mock-up.
 | Routed run | section 4: A -> B -> C, hash `0x7f3a8789...ccb3121196`, fee `0x0`, 455 ms |
 
 The two screenshots in `docs/proof/` are from the running app on this channel:
-`worker-receipt.png` is the worker's receipt, `employer-console.png` is the owner's
-cash-flow feed with the same hash.
+`worker-receipt.png` is the worker wallet after the payment, with the Rp 25.000 history
+row and the same hash prefix; `employer-console.png` is the owner's cash-flow feed
+with the full hash.
 
 ## 1. The two nodes (direct run)
 
@@ -335,11 +336,36 @@ npm run dev
 shows the four balance moves in the table above; B's two channels move in opposite
 directions by the same amount.
 
-## 8. Evidence files
+## 8. The video take
 
-- [`proof/worker-receipt.png`](proof/worker-receipt.png): the receipt in the
-  worker wallet: Rp 25.000, 0,14 detik, hash `0x25c3cc...`, **FIBER TESTNET / 1
-  CHANNEL** badge.
+The 1:44.9 cut is a third run, recorded on 2026-12-14 from a local build of the app
+against the same node A and the same A-B channel. It paid the worker **Rp 10.000**
+(1,000,000 shannons) as a keysend:
+
+| | Video take |
+| --- | --- |
+| Payment hash | `0xd85bf1f2281fce2ca45b8588f2403bd8f4db4e18026bd23125eb43a6c335156f` |
+| Receipt | Rp 10.000, 0,38 detik, fee Rp 0, **FIBER TESTNET / 1 CHANNEL** |
+| Employer feed | 377 ms, same hash, float Rp 1.500.000 -> Rp 1.490.000 |
+| Channel at take start | A 39.992.990.000 / B 7.010.000 shannons |
+| Channel after (arithmetic) | A 39.991.990.000 / B 8.010.000 shannons |
+
+The take's raw values are in [`proof/video-take.json`](proof/video-take.json), with the
+node snapshot in `demo-video/assets/rail-check.txt` in the local video folder. The
+float was **seeded for the take**, exactly as the employer feed says (`Saldo awal
+demo`); the video's three-step card now says "sets the float aside", not "funds over
+Fiber". The top-up is still not part of any run.
+
+Peer count is not a stable number: `proof/payment.json` recorded `peer_count: 6` at
+07:03, when node A had public bootstrap peers, while the `rail-check` behind the cut
+recorded one peer. `channel_count` is 1 in both records, and the payment settled on
+that channel. The channel, not the peer count, is the invariant the video claims.
+
+## 9. Evidence files
+
+- [`proof/worker-receipt.png`](proof/worker-receipt.png): the worker wallet after
+  the payment: Rp 25.000 history row at 0,14 detik, hash `0x25c3cc...`, **FIBER
+  TESTNET / 1 CHANNEL** badge. The receipt modal itself is in the video take.
 - [`proof/employer-console.png`](proof/employer-console.png): the owner console
   showing the same payment, 144 ms, hash `0x25c3cc00...`, network fee Rp 0.
 - [`proof/payment.json`](proof/payment.json): the `get_payment` result, payout
@@ -352,6 +378,18 @@ directions by the same amount.
   routed payment, 455 ms, the same hash.
 - [`proof/multihop.json`](proof/multihop.json): three nodes, both channels on the
   route, `get_payment`, payout row, health and the four balance moves.
+- [`proof/video-take.json`](proof/video-take.json): the take behind the 1:44.9 cut:
+  Rp 10.000, 0,38 detik, hash `0xd85b...`, the node snapshot at take start, the
+  employer feed at 377 ms and the float move.
+
+Fiber payments are off-chain: the payment hash proves a keysend, but it is not a CKB
+transaction and has no explorer page. The on-chain anchor is the channel funding
+transaction. Check it on a CKB testnet explorer:
+
+- Direct channel funding: `0x3f4699ae5d8a936693085e32b1683dfc4533454b9eb1b3b4cba6750930b60ab2`
+  ([pudge explorer](https://pudge.explorer.nervos.org/transaction/0x3f4699ae5d8a936693085e32b1683dfc4533454b9eb1b3b4cba6750930b60ab2))
+- Routed B-C funding: `0x4d2e4b87a1ed11acaaf053000a5bffa598b5c412112e5254eb66be8f70406057`
+  ([pudge explorer](https://pudge.explorer.nervos.org/transaction/0x4d2e4b87a1ed11acaaf053000a5bffa598b5c412112e5254eb66be8f70406057))
 
 Protocol quirks that cost real time (the `params: { params: { ... } }` envelope,
 hex integers, `outpoint` as a string, the 100 CKB reserve) are written down in

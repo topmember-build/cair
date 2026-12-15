@@ -70,14 +70,15 @@ Two surfaces, one ledger, one rail.
 
 | Surface | What it does |
 | --- | --- |
-| **Owner console** (`/employer`) | Fund the float, see who is on shift, watch wages accrue per worker, and a live cash-flow feed of every movement in and out. A health strip recomputes the books on every load. |
+| **Owner console** (`/employer`) | Fund the float on the simulated rail (the fnn rail refuses a top-up: no employer-side node yet), see who is on shift, watch wages accrue per worker, and a live cash-flow feed of every movement in and out. A health strip recomputes the books on every load, and a strip says when the demo data is per-instance. |
 | **Worker wallet** (`/worker`) | Clock in, watch the balance climb by the second, withdraw any amount (Rp 5.000, Rp 10.000, Rp 25.000 or all of it), and get a receipt with the payment hash and the rail latency. |
 | **Landing** (`/`) | The argument: the fee comparison, the three-step model, and an explicit statement of what is real and what is simulated. |
 
 A 90-second demo path:
 
 1. `/employer`: float is Rp 1.500.000, Rina is 90 minutes into a shift and has earned
-   Rp 36.000. Top up Rp 500.000; the ledger and the feed update.
+   Rp 36.000. Top up Rp 500.000 on the simulated rail; the ledger and the feed update.
+   (On the fnn rail the top-up refuses: there is no employer-side node yet.)
 2. `/worker?w=w_rina`: the balance is already live. Tap **Rp 10.000**, tap **Tarik**.
 3. Receipt: *"Rp 10.000 masuk dalam hitungan detik."* The owner's feed now shows the
    outgoing payment with the same tx hash.
@@ -97,7 +98,7 @@ product only exists because of the properties of a payment channel:
 | **Sub-second finality** | The worker sees money arrive while standing at the ironing board. A receipt that takes minutes is not a receipt. |
 | **Keysend** | The worker does not need to be online, or to issue an invoice, to be paid. An employer pays a pubkey. |
 | **Small amounts without rounding loss** | Cair stores money in 1/100 rupiah (`sen`) and converts to the UDT's smallest unit only inside the adapter. A shift-end remainder of Rp 37 does not have to be abandoned. |
-| **A channel as a reserve** | The employer's float is the channel liquidity. Wages are backed *before* they are earned, which is what makes this settlement rather than credit. |
+| **A channel as a reserve** | The float is designed to be channel liquidity. In this build the float is seeded in the ledger and the testnet channel is funded separately; the proof and the video say so. Wages are backed *before* they are earned, which is what makes this settlement rather than credit. |
 
 **Idempotency is a payment-rails problem, not a UI problem.** A worker on a bad
 connection taps "Tarik" twice. Cair writes a reservation row in the same synchronous
@@ -117,14 +118,42 @@ Saturday.
 
 **Why this segment first.** They feel the pain weekly, they have no HR system to
 integrate with, and the owner is the decision-maker; there is no procurement. They also
-already keep a cash float; Cair replaces the cash box with a funded channel, which is a
-smaller ask than it sounds.
+already keep a cash float; Cair replaces the cash box with a reserved float on a
+channel, which is a smaller ask than it sounds. The top-up that moves the cash box into
+the channel is the next integration, not this build.
 
 **Who pays.** The employer: **Rp 5.000 per active worker per month, or 0.5% of withdrawn
-volume**, whichever is greater. For a 10-person laundry that is Rp 50.000 a month, less
-than the cost of one cash-handling incident, and less than the float they already keep.
-Workers never pay. The pricing is deliberately below the fee of a single e-wallet
-cash-out per worker per month, because the pitch is "you stop paying to move money".
+volume**, whichever is greater. Workers never pay. The pricing is deliberately below the
+fee of a single e-wallet cash-out per worker per month, because the pitch is "you stop
+paying to move money".
+
+**Unit economics, one shop.** Ten staff, Rp 24.000 an hour, six hours a day, 25 days:
+Rp 36.000.000 of wages a month. Assume 60 percent is withdrawn through Cair and the rest
+is held to payday.
+
+| Line | Month 1 | Basis |
+| --- | ---: | --- |
+| Wages paid through the shop | Rp 36.000.000 | 10 x 24.000 x 6 x 25 |
+| Withdrawn through Cair | Rp 21.600.000 | 60 percent of wages |
+| Cair price at the floor | Rp 50.000 | 10 x Rp 5.000 |
+| Cair price at 0.5 percent | Rp 108.000 | 0.5 percent of withdrawn volume |
+| **Price charged (greater)** | **Rp 108.000** | 0.30 percent of wages |
+| Routing fee if every payment is routed, at 0.1 percent | Rp 21.600 | employer-side, assumed worst case |
+| Worker cash-out cost avoided | up to Rp 200.000 | 10 workers x 8 withdrawals x Rp 2.500 |
+
+At 100 percent withdrawal the price is Rp 180.000 (0.5 percent of wages), still below the
+Rp 200.000 the same staff would spend cashing out eight times each. The direct rail fee
+is zero; only a routed payment can carry the 0.1 percent forwarding fee, and it is paid
+by the employer, never deducted from the wage. Hosting, support and compliance are not
+in this table and are not claimed as margin.
+
+**Regulatory path.** Cair is a settlement and payroll layer, not a lender: the float is
+reserved before work, the worker pays no interest or fee, and Cair does not advance its
+own money. Fiat disbursement and any stored balance would run through a licensed
+e-money or disbursement partner, with the employer float held in a segregated account
+and KYC/AML owned by that partner. The product is designed to slot under an existing
+licence rather than to seek a lending one; that is a legal question to confirm with
+counsel before a live pilot, not a claim in this submission.
 
 **Distribution.** Three routes, in order of cost:
 
@@ -260,8 +289,8 @@ We would rather be believed than impressive. Every screen that moves money carri
 - The employer's bank top-up (the demo starts from a seeded float; on the fnn rail a
   top-up refuses rather than credit an invoice nobody paid)
 - KYC / identity (out of scope for the demo)
-- A worker-hosted browser Fiber node (the adapter and COOP/COEP headers are in place,
-  the node itself is not shipped)
+- A worker-hosted browser Fiber node (the COOP/COEP headers are in place; the node and
+  its adapter are not shipped)
 - The weekly receipt anchored on CKB L1
 - **Mainnet and independent operators.** The real payments run on three local testnet
   nodes we operate. The routed payment proves forwarding across two channels, not

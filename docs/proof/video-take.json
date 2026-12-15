@@ -1,0 +1,74 @@
+{
+  "format": "cair.video-take.v1",
+  "recorded_on": "2026-12-14",
+  "source": {
+    "app": "local build at http://127.0.0.1:3000",
+    "rail_env": "CAIR_RAIL=fnn",
+    "rpc": "http://127.0.0.1:8227",
+    "node_check": "demo-video/assets/rail-check.txt",
+    "receipt_extract": "demo-video/raw/payout-data.json",
+    "employer_extract": "demo-video/raw/employer-data.json"
+  },
+  "rail": {
+    "kind": "fnn",
+    "version": "0.10.1",
+    "node_id": "029db965c4aed581685156ae9daa2f92a14719114c04acf05c32d1a49b9da0bea0",
+    "peers_count": 1,
+    "channel_count": 1,
+    "pending_channel_count": 0,
+    "worker_node_id": "024bd7208406f222c8e7c9c747eafb3e826d8f35fab343e4085af9355accb05563"
+  },
+  "channel": {
+    "channel_id": "0xbab81cbd1a1d6e414a402184dd716d0fbc8f887aec8377d1b78a7b1d35f19144",
+    "channel_outpoint": "0x3f4699ae5d8a936693085e32b1683dfc4533454b9eb1b3b4cba6750930b60ab200000000",
+    "state": "ChannelReady",
+    "is_public": false
+  },
+  "channel_balances_at_take_start": {
+    "unit": "shannons",
+    "node_a_local": 39992990000,
+    "node_b_local": 7010000,
+    "read_from": "list_channels in demo-video/assets/rail-check.txt",
+    "captured": "2026-12-14T10:53:17 (file creation, before the payout take)"
+  },
+  "receipt": {
+    "amountSen": 1000000,
+    "displayAmount": "Rp 10.000",
+    "payment_hash": "0xd85bf1f2281fce2ca45b8588f2403bd8f4db4e18026bd23125eb43a6c335156f",
+    "status": "Terselesaikan",
+    "app_latency_ms": 380,
+    "display_latency": "0,38 detik",
+    "display_fee": "Rp 0",
+    "rail_badge": "FIBER TESTNET / 1 CHANNEL"
+  },
+  "employer_feed": {
+    "title": "Tarik / Rina",
+    "amountSen": 1000000,
+    "latency_ms": 377,
+    "tx_ref_prefix": "0xd85bf1f2",
+    "float_before_sen": 150000000,
+    "float_after_sen": 149000000,
+    "topup_row": {
+      "title": "Saldo float diisi",
+      "sub": "Saldo awal demo",
+      "amountSen": 150000000
+    }
+  },
+  "expected_channel_after": {
+    "unit": "shannons",
+    "node_a_local": 39991990000,
+    "node_b_local": 8010000,
+    "derived": true,
+    "note": "Arithmetic from channel_balances_at_take_start minus the 1,000,000 shannon keysend. This is not a second node read; the recorded list_channels snapshot is the take-start state."
+  },
+  "what_this_take_shows": [
+    "Cair sent a 1,000,000 shannon keysend to the worker node over one direct Fiber channel on CKB testnet.",
+    "The app stored the node payment hash as the payout txRef and showed it on the worker receipt and the employer feed.",
+    "The employer float ledger moved from Rp 1.500.000 to Rp 1.490.000 for the same payment."
+  ],
+  "what_this_take_does_not_show": [
+    "The employer float top-up over Fiber. The float was seeded for the take; FnnRail.deposit refuses a top-up because there is no employer-side node.",
+    "Fiat cash-out, a browser wallet, or a second payable worker.",
+    "Mainnet, public pathfinding, throughput, or customer traffic."
+  ]
+}

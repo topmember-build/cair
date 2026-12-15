@@ -10,17 +10,20 @@
 
 **Real testnet proof:** three fnn v0.10.1 nodes, two funded CKB channels, a direct
 keysend and a routed keysend (A -> B -> C), both fee 0. Hashes, balances and
-screenshots: [`docs/fiber-proof.md`](docs/fiber-proof.md). The hosted demo runs the
+screenshots: [`docs/fiber-proof.md`](docs/fiber-proof.md). The video take is a third
+run: Rp 10.000, 0,38 s, hash `0xd85b...`, recorded in
+[`docs/proof/video-take.json`](docs/proof/video-take.json). The hosted demo runs the
 simulated rail and labels it.
 
-A worker at a laundry earns Rp 2.300 in half an hour. No bank or e-wallet will move
-that amount, because the flat fee for a transfer is larger than the wage itself. So
-wages batch into a weekly payout, and when cash runs out mid-cycle the worker borrows
+A worker at a laundry earns Rp 16.000 in forty minutes. No bank or e-wallet will move
+that amount, because the flat fee for a transfer can be up to two-fifths of the money.
+So wages batch into a weekly payout, and when cash runs out mid-cycle the worker borrows
 from an online lender or from the boss.
 
 Cair removes the batch. Staff clock in, earnings accrue per second against a float the
-employer has already funded, and any part of what has been earned can be settled to the
-worker's own Fiber node in under a second, for nothing.
+employer has already set aside, and any part of what has been earned can be settled to
+the worker's Fiber node in under a second, for nothing. In this build the float is
+seeded for the take; the real top-up is road map.
 
 > A Rp 10.000 withdrawal costs Rp 2.500-6.500 on an agent or e-wallet rail. On Fiber it
 > costs Rp 0. That is not a cheaper payment. It is a payment that was previously
@@ -30,6 +33,19 @@ worker's own Fiber node in under a second, for nothing.
 
 ## Demo
 
+<p align="center">
+  <img src="docs/proof/worker-receipt.png" alt="Cair worker wallet after a testnet payout" width="49%">
+  <img src="docs/proof/employer-console.png" alt="Cair owner console for the same payout" width="49%">
+</p>
+
+Left: the worker wallet after a real testnet payout. Right: the owner console for the
+same payment. The hosted demo at <https://use-cair.vercel.app> runs the simulated rail
+and labels it; these two screens are from the local fnn run.
+
+The demo copy is bilingual on purpose: Indonesian headings and labels where the
+product talks to a worker or an owner, English explanatory copy so a judge can follow
+the argument. Full Indonesian copy is road map, not a claim.
+
 | Surface | Path | What to do |
 | --- | --- | --- |
 | Owner console | `/employer` | Top up the float, watch six staff accrue, see the cash-flow feed |
@@ -37,18 +53,22 @@ worker's own Fiber node in under a second, for nothing.
 
 A 90-second path:
 
-1. `/employer`: float is Rp 1.500.000. Press **+ Rp 500.000**; the ledger and the
-   cash-flow feed update from a real (or simulated) rail call.
+1. `/employer`: float is Rp 1.500.000. Press **+ Rp 500.000**. On the default
+   simulated rail the ledger and the cash-flow feed update from a simulated rail call;
+   on the fnn rail the same button refuses, because there is no employer-side node to
+   pay a top-up invoice.
 2. `/worker?w=w_rina`: press **Mulai kerja**.
 3. Watch *Bisa ditarik sekarang* climb. Tap a chip, tap **Tarik**.
 4. The payment lands, the receipt shows the rail latency, and the employer's feed
    shows the outgoing payment.
 5. Press **Selesai kerja & cairkan sisa**: the remainder settles in one final payment.
 
-**Reset** between takes: `POST /api/demo/reset` (button at the bottom of the console).
-The demo shop seeds with a funded float and Rina already ninety minutes into a shift,
-so `/worker` opens on a live balance rather than a zero. A shift that runs past twelve
-hours is closed at the cap rather than accruing for ever.
+**Reset** between local takes: `POST /api/demo/reset` (button at the bottom of the
+console when reset is enabled). It is on in development and off in production unless
+`CAIR_ALLOW_RESET=1`, so a visitor cannot wipe a judge's demo. The demo shop seeds with
+a funded float and Rina already ninety minutes into a shift, so `/worker` opens on a
+live balance rather than a zero. A shift that runs past twelve hours is closed at the
+cap rather than accruing for ever.
 
 `node scripts/smoke.mjs` exercises the whole flow against a running server and prints a
 pass/fail line for each property that is easy to claim and hard to get right.
@@ -64,7 +84,7 @@ We would rather be believed than impressive.
 | Per-second accrual, one pure function shared by screen and server | Fiat cash-out to a bank or e-wallet (needs a licensed disbursement partner) |
 | Double-entry ledger in integer sen, with a live invariant check | The employer's bank top-up (the seeded float is the starting point; on the fnn rail a top-up refuses rather than credit an unpaid invoice) |
 | Reservation before the rail call, so two taps can never spend the same rupiah | KYC / identity |
-| Idempotent payouts and a reversal path when the rail fails | Worker's browser-hosted Fiber node (adapter and headers are in place) |
+| Idempotent payouts and a reversal path when the rail fails | Worker's browser-hosted Fiber node (COOP/COEP headers are in place; the node and its adapter are not shipped) |
 | The `PaymentRail` boundary, and an fnn adapter that settled real keysends on funded CKB testnet channels: a direct payment `0x25c3...` and a routed A -> B -> C payment `0x7f3a...` through a forwarder that ended net zero, both fee `0x0` | Pathfinding across independent operators, mainnet, fiat cash-out, KYC, and a worker-hosted browser node |
 
 The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
@@ -90,7 +110,7 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
         |  shift-end settlement
         v
    worker's node
-   worker wallet (PWA), WSS P2P with COOP/COEP set in next.config.ts
+   worker wallet (installable web app). A browser-hosted node is road map.
 ```
 
 * **Channels**: the employer's float lives on a channel to the hub. The float is the
@@ -182,8 +202,8 @@ run a third node and open a second channel from the first peer (its JSON-RPC mov
 
 `GET /api/health` recomputes `float = top-ups - settled payouts` and refuses to call the
 books healthy if a payment is stuck in flight. It also reports `database`: `file` on a
-machine with a disk, `temporary` on a serverless host, where "Reset demo" is the honest
-way to start over.
+machine with a disk, `temporary` on a serverless host. The console says when the shop
+will reseed on a new instance; the Dockerfile plus a volume is the persistent path.
 
 ---
 
@@ -224,4 +244,19 @@ the worker never cashes out at all. Payroll flows in, spending flows out, and th
 becomes a closed local loop instead of a withdrawal.
 
 **Business model.** The employer pays Rp 5.000 per active worker per month, or 0.5% of
-withdrawn volume. Workers never pay.
+withdrawn volume, whichever is greater. Workers never pay.
+
+For a 10-person laundry at Rp 24.000 an hour, six hours a day, 25 days, with 60 percent
+of wages withdrawn through Cair: price is **Rp 108.000 a month** (0.5 percent of
+Rp 21.600.000 withdrawn), against Rp 50.000 at the floor. The same staff would spend up
+to Rp 200.000 a month cashing out eight times each at Rp 2.500. At 100 percent
+withdrawal, price is Rp 180.000, still below that cash-out cost. A routed payment can
+carry a 0.1 percent forwarding fee (Rp 21.600 at this volume), paid by the employer and
+never deducted from the wage; a direct keysend costs zero. Hosting, support and
+compliance are not in that arithmetic and are not claimed as margin.
+
+**Regulatory position.** Cair is settlement, not credit: the float is reserved before
+work, the worker pays no fee or interest, and Cair does not advance its own money. Fiat
+disbursement and stored balances would sit under a licensed e-money or disbursement
+partner, with the employer float segregated and KYC/AML owned by that partner. That path
+needs counsel before a live pilot; it is not claimed here.

@@ -14,3 +14,14 @@ export function getStore(): Store {
 }
 
 export const DEMO_EMPLOYER_ID = "emp_sari";
+
+/**
+ * Reset is a video-take tool, not a visitor-facing button. It is on in
+ * development so a local take can start clean, and off in production unless
+ * `CAIR_ALLOW_RESET=1` is set deliberately. On a shared judge demo, one
+ * visitor must not be able to wipe another visitor's payout.
+ */
+export function resetAllowed(): boolean {
+  if (process.env.CAIR_ALLOW_RESET === "1") return true;
+  return process.env.NODE_ENV !== "production";
+}

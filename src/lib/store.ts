@@ -48,6 +48,7 @@ export type TopUp = {
   amountSen: number;
   status: string;
   txRef: string | null;
+  rail: string;
   createdAt: number;
 };
 
@@ -393,6 +394,7 @@ export class Store {
         amountSen: Number(row.amount_sen),
         status: String(row.status),
         txRef: row.tx_ref === null ? null : String(row.tx_ref),
+        rail: String(row.rail),
         createdAt: Number(row.created_at),
       })),
     };
@@ -463,6 +465,7 @@ export class Store {
         amountSen,
         status: "paid",
         txRef: result.txRef,
+        rail: rail.kind,
         createdAt: now,
       },
       floatSen: this.floatBalance(employerId),
