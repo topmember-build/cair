@@ -189,6 +189,20 @@ already keep a cash float; Cair replaces the cash box with a reserved float on a
 channel, which is a smaller ask than it sounds. The top-up that moves the cash box into
 the channel is the next integration, not this build.
 
+### Market sizing (assumptions, not survey results)
+
+The model is bottom-up and every assumption is written down so the first pilots can
+falsify it.
+
+| Layer | Calculation | Result |
+| --- | --- | --- |
+| TAM | 85.73M informal workers x Rp 2.0M average monthly wage (assumed range Rp 1.5-2.5M) x 12 | Rp 2,057T of annual wages; at 60% withdrawn and 0.5% pricing, a Rp 6.2T annual revenue pool |
+| SAM | Assume 10% of informal workers (8.57M) are in 3-50 staff shops in the five beachhead trades in tier-1/2 cities; Rp 2.0M/month x 12 | Rp 206T of annual wages; at 60% withdrawn and 0.5%, a Rp 617B annual revenue pool |
+| SOM (12 months) | 70 shops x 15 staff = 1,050 workers; Rp 3.6M monthly wage each; 60% withdrawn; 0.5% price | Rp 45.4B of annual wages; Rp 27.2B withdrawn; about Rp 136M annual revenue (Rp 11.3M/month) |
+
+The 10% share, the Rp 2.0M average wage and the 60% withdrawal rate are hypotheses. The
+BPS count is the only input observed from a national source; the rest is a model to test.
+
 **Who pays.** The employer: **Rp 5.000 per active worker per month, or 0.5% of withdrawn
 volume**, whichever is greater. Workers never pay. The pricing is deliberately below the
 fee of a single e-wallet cash-out per worker per month, because the pitch is "you stop
