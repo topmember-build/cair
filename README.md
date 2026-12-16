@@ -169,7 +169,10 @@ fee on B-C was set to zero for this run; the default 0.1 percent would be paid b
 sender, never the worker. Both runs moved exactly 2.500.000 shannons on every channel.
 Receipts, both owner feeds and the raw
 node values are in [`docs/proof/`](docs/proof/); the full record, including what it
-does not prove, is in [`docs/fiber-proof.md`](docs/fiber-proof.md).
+does not prove, is in [`docs/fiber-proof.md`](docs/fiber-proof.md). After the
+reconciliation changes the same adapter and channels were run again on 16 December
+2026: Rp 25.000 keysend, hash `0x26e6f2c8...fd320fb2`, `Success`, fee `0x0`, 200 ms,
+and the A-B channel moved by exactly 2.500.000 shannons (section 10 of the proof).
 
 The hosted demo stays on `SimulatedRail` because no Fiber node is reachable from
 Vercel. The badge on every screen says which rail moved the money.

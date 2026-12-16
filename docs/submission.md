@@ -347,8 +347,10 @@ We would rather be believed than impressive. Every screen that moves money carri
   has settled real keysends on funded v0.10.1 testnet channels: direct
   `0x25c3cc00...20949b2f` (fee `0x0`, 144 ms) and routed A -> B -> C
   `0x7f3a8789...ccb3121196` (fee `0x0`, 455 ms), with every channel balance moving by
-  exactly the amount paid (see `docs/fiber-proof.md`). The payout method's happy path
-  is also covered by tests against a stub node.
+  exactly the amount paid (see `docs/fiber-proof.md`). The refactored adapter was run
+  again on the same channels on 16 December 2026: hash `0x26e6f2c8...fd320fb2`,
+  `Success`, fee `0x0`, 200 ms, A-B channel moved 2.500.000 shannons (section 10). The
+  payout method's happy path is also covered by tests against a stub node.
 
 **Simulated, and labelled in the product**
 

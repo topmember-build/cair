@@ -243,6 +243,29 @@ export default function ProofPage() {
           </div>
         </section>
 
+        <section style={{ marginTop: 24 }}>
+          <div className="note-strip">
+            <span className="dot" style={{ marginTop: 6 }} />
+            <div>
+              <strong>Recheck, 16 December 2026.</strong> After the unknown-outcome
+              reconciliation change, the adapter was run again on the same channels: Rp
+              25.000, 200 ms, status Success, fee 0x0, hash{" "}
+              <span className="mono">0x26e6f2c8...fd320fb2</span>; the A-B channel moved
+              by exactly 2.500.000 shannons. That covers the happy path after the
+              refactor; no live timeout was forced. Record:{" "}
+              <a
+                className="link"
+                href={`${REPO}/blob/main/docs/fiber-proof.md`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                docs/fiber-proof.md
+              </a>{" "}
+              section 10.
+            </div>
+          </div>
+        </section>
+
         <section className="split" style={{ marginTop: 40 }}>
           <div className="card card-pad">
             <div className="eyebrow">What this does not prove</div>

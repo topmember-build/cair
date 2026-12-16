@@ -402,3 +402,25 @@ transaction. Check it on a CKB testnet explorer:
 Protocol quirks that cost real time (the `params: { params: { ... } }` envelope,
 hex integers, `outpoint` as a string, the 100 CKB reserve) are written down in
 [`fiber-node.md`](fiber-node.md).
+
+## 10. Recheck after the reconciliation refactor (2026-12-16)
+
+The unknown-outcome work changed `FnnRail`: timeouts and unreadable polls now raise
+`RailUnknownError` instead of a failure, and `lookupPayment` was added. To check the
+adapter still settles real payments, the same three node data directories and
+channels were started again on 16 December 2026, and a local Cair server was run
+against node A (`CAIR_RAIL=fnn`, code at commit `c70cbd8`):
+
+| | Recheck |
+| --- | --- |
+| Nodes | A, B, C fnn v0.10.1; A-B channel `0xbab81cbd...` `ChannelReady`, 1 channel on A |
+| Request | `POST /api/worker/w_rina/payout`, 2.500.000 sen (Rp 25.000), keysend to B's pubkey |
+| Payout row | `paid`, hash `0x26e6f2c8b39f851416446694b86c64615eeb3cbf84e9b0694d714c60fd320fb2`, 200 ms; HTTP 200 in 238 ms |
+| Node answer | `get_payment`: `Success`, fee `0x0` |
+| A-B balances | A 39.991.990.000 -> 39.989.490.000; B side 8.010.000 -> 10.510.000 shannons (-/+ 2.500.000) |
+| B-C and C balances | unchanged |
+| Health after | `ok: true`; stats paidPayouts 1, paidVolumeSen 2.500.000; no payout in flight |
+
+This is one happy-path keysend on the refactored adapter. It is not a new proof of the
+routed path, and no live fnn timeout was forced: the timeout and reconcile branches
+are covered by the stub-node tests in `tests/rail.test.ts` and `tests/payout.test.ts`.
