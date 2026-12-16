@@ -8,6 +8,12 @@
 
 **Live demo:** <https://use-cair.vercel.app>. **Code:** <https://github.com/topmember-build/cair>
 
+[![ci](https://github.com/topmember-build/cair/actions/workflows/ci.yml/badge.svg)](https://github.com/topmember-build/cair/actions/workflows/ci.yml)
+
+**Proof:** <https://use-cair.vercel.app/proof> puts the simulated hosted demo next
+to the real testnet takes: payment hashes, channel balance moves, and the
+boundary of what they do not prove.
+
 **Real testnet proof:** three fnn v0.10.1 nodes, two funded CKB channels, a direct
 keysend and a routed keysend (A -> B -> C), both fee 0. Hashes, balances and
 screenshots: [`docs/fiber-proof.md`](docs/fiber-proof.md). The video take is a third

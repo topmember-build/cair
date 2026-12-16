@@ -77,8 +77,11 @@ footers. Because they are burned in, they play in any player and on any phone.
 - Effects on the cut: whooshes at each scene change, a click on the 10.000 chip
   and on Tarik, a chime when the receipt lands, type ticks on the hash, key ticks
   in the terminal, a low hit under the proof card and the end card.
-- The delivered mix measures -17.6 LUFS integrated, -3.1 dBFS true peak, LRA
-  2.4, and no clipped samples.
+- The delivered mix measures -14.2 LUFS integrated, -1.0 dBFS true peak, LRA
+  2.3, and no clipped samples. That is the owner's mix plus a constant 3.5 dB
+  and a peak-only limiter at -1.2 dBFS: no compression and no gain riding, so
+  the read and the bed keep the balance they were mixed with. Only the audio
+  layer was re-encoded; the picture is the same stream, byte for byte.
 
 ## Do not
 

@@ -27,6 +27,9 @@ export default async function Home() {
             <Link className="nav-link" href="/worker">
               Tampilan pekerja
             </Link>
+            <Link className="nav-link" href="/proof">
+              Proof
+            </Link>
             <RailBadge rail={rail} />
           </div>
         </div>
@@ -176,7 +179,11 @@ export default async function Home() {
                 <strong>What is real in this build.</strong> Float accounting, accrual,
                 the ledger, idempotent payouts and direct Fiber keysend are real code with
                 tests. Seeded float top-up, fiat cash-out and KYC are road map and are
-                labelled as such. This hosted demo runs the simulated rail.
+                labelled as such. This hosted demo runs the simulated rail.{" "}
+                <Link className="link" href="/proof">
+                  See the real testnet payments
+                </Link>
+                .
               </div>
             </div>
             <div className="note-strip">
@@ -206,7 +213,18 @@ export default async function Home() {
             <strong style={{ color: "var(--ink)" }}>cair</strong>, earned wage streaming
             to the minute. Built for Show Me the Use Case, the Fiber Network hackathon
           </div>
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+            <Link className="link" href="/proof">
+              Proof
+            </Link>
+            <a
+              className="link"
+              href="https://github.com/topmember-build/cair"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub
+            </a>
             <RailBadge rail={rail} />
             <span className="tiny">
               {rail?.kind === "fnn"
