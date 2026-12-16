@@ -29,7 +29,7 @@ npm start          # http://localhost:3000
    | `CAIR_RAIL` | `simulated` | `fnn` switches to a real node; the UI badge changes with it |
    | `CAIR_DB` | `.data/cair.db`, then the temp dir, then memory | where the ledger lives |
    | `FNN_RPC_URL` | `http://127.0.0.1:8227` | only read when `CAIR_RAIL=fnn` |
-   | `FNN_ASSET` | `ckb` | `RUSD` settles wages in the testnet stablecoin |
+   | `FNN_ASSET` | `ckb` | `RUSD` or `ckb`; a UDT selects the asset script. No FX conversion in this build (1 sen = 1 smallest unit) |
 
    Do **not** set `CAIR_RAIL=fnn` on Vercel: the node runs on a laptop, and a
    deployed function cannot reach `127.0.0.1`. The app would show **FIBER

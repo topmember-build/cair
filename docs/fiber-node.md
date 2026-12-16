@@ -72,9 +72,11 @@ cost hours of guessing. All three are encoded in `src/lib/rail.ts`.
    different peer to test.
 
 We also learned something useful about assets: the shipped testnet config
-whitelists **RUSD**, a USD stablecoin UDT, with its type script included. Wages
-should be denominated in it: a dollar unit does not move under a worker's feet
-between clock-in and withdrawal. `FNN_ASSET=RUSD` selects it.
+whitelists **RUSD**, a USD stablecoin UDT, with its type script included.
+`FNN_ASSET=RUSD` selects that script as the asset the node sends. This build does
+no FX conversion: the ledger integer is sent as the asset's smallest unit
+(1 sen = 1 unit), so a rupiah wage in RUSD would need a rate source and rounding
+policy before it is a unit of account. Nothing here claims that conversion.
 
 ## Open the channel
 
