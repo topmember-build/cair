@@ -22,7 +22,7 @@ light grain over the whole cut.
 | In | Out | On screen | What it proves |
 | --- | --- | --- | --- |
 | 0:00 | 0:05 | Title card: "Gaji yang cair saat kamu kerja" | The product in one line |
-| 0:05 | 0:12.7 | Worker screen, Rina at Rp 36.378 and climbing | Money already earned is already withdrawable |
+| 0:05 | 0:12.7 | Worker screen, Rina's balance climbing | Money already earned is already withdrawable |
 | 0:12.7 | 0:22.2 | Landing page, fee bars: Rp 2.500-6.500 vs Rp 0 | Why these wages never streamed |
 | 0:22.2 | 0:28.4 | Market card: 85,7 juta, 57,9% | Who this is for |
 | 0:28.4 | 0:34.4 | Three steps card, pricing | Float, accrual, settle; workers pay Rp 0 |
@@ -45,13 +45,12 @@ recorded in `docs/proof/video-take.json`.
 
 ## Narration
 
-Recorded in English from the fitted read, one line per clip, each line starting
-0.2 to 0.3 seconds after the In time. Read at 1.8 to 2.2 words per second, 200
-words over the 14 slots. Every number here is on screen in the shot it is read
-over.
+Recorded in English by the owner over the cut. 196 words in 102.6 seconds of
+speech, about 1.9 words per second. Every number here is on screen in the shot
+it is read over.
 
 The captions are part of the delivered picture: 29 cues, Indonesian above and
-English below, timed to the measured voice and to the cuts. Long lines are split
+English below, timed to the recorded take and to the cuts. Long lines are split
 into two cues so the pair stays readable, and the card sits above the in-video
 footers. Because they are burned in, they play in any player and on any phone.
 
@@ -61,8 +60,8 @@ footers. Because they are burned in, they play in any player and on any phone.
 | 0:05 | Rina has worked ninety minutes. She has earned thirty-six thousand rupiah, and can take it now. |
 | 0:12 | E-wallets charge two thousand five hundred to six thousand five hundred. On ten thousand rupiah, that is twenty-five to sixty-five percent. |
 | 0:22 | Eighty-five point seven million informal workers. Fifty-seven point nine percent. |
-| 0:28 | Three steps: set the float aside, accrue per second, withdraw anytime. Workers pay zero. |
-| 0:34 | The float is one and a half million rupiah, set aside before work starts. It is not a loan. Nothing paid yet. |
+| 0:28 | Three steps. Float set aside. Accrue per second. Withdraw anytime. Workers pay zero. |
+| 0:35 | The float is one and a half million rupiah, set aside before work starts. It is not a loan. Nothing paid yet. |
 | 0:48 | Rina's balance rises every second. She picks ten thousand, and withdraws. |
 | 0:54 | Under half a second. Zero fee. A real keysend. The channel balance moved. |
 | 1:01 | The balance drops, then climbs again. Still on shift. |
@@ -70,7 +69,7 @@ footers. Because they are burned in, they play in any player and on any phone.
 | 1:14 | Proof from the same take. fnn 0.10.1, testnet CKB. |
 | 1:20 | ChannelReady. One peer, one channel. That is where it settled. The payment numbers came from that node. |
 | 1:28 | The demo is simulated. This video is real Fiber on testnet. |
-| 1:34 | Cair. Wages that stream while you work. For shops of three to fifty. Try use-cair dot vercel dot app. |
+| 1:35 | Cair. Wages that stream while you work. For shops of three to fifty. Try use-cair dot vercel dot app. |
 
 ## The mix
 
@@ -78,9 +77,8 @@ footers. Because they are burned in, they play in any player and on any phone.
 - Effects on the cut: whooshes at each scene change, a click on the 10.000 chip
   and on Tarik, a chime when the receipt lands, type ticks on the hash, key ticks
   in the terminal, a low hit under the proof card and the end card.
-- The bed alone is mastered at -21.0 LUFS integrated, -6.6 dBFS true peak. With
-  the English read the delivered mix measures -15.4 LUFS integrated, -0.7 dBFS
-  true peak, LRA 3.4, and no clipped samples.
+- The delivered mix measures -17.6 LUFS integrated, -3.1 dBFS true peak, LRA
+  2.4, and no clipped samples.
 
 ## Do not
 
