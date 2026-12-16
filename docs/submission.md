@@ -7,6 +7,33 @@ the call; where we are estimating, we say so.*
 
 ## 1. Project summary
 
+### Project description (paste into the CKBoost form)
+
+Cair pays informal shift workers in Indonesia the wages they have already earned, the
+moment they earn them, over Fiber Network: any amount, any time, at zero fee to the
+worker.
+
+A worker in a Bandung laundry earns Rp 24.000 an hour. Forty minutes into a shift she has
+earned Rp 16.000. Moving that amount through an e-wallet or a bank costs a flat
+Rp 2.500-6.500, 16 to 41 percent of the money. So her wages batch into a weekly payout,
+and when cash runs out mid-week she borrows. Cair removes the batch: the employer
+pre-funds a float, wages accrue per second against it, and any part of what has been
+earned settles to the worker's own Fiber node in under a second. It is settlement, not a
+loan. The money is reserved before the work happens, so there is no credit risk, no
+interest and no lending licence.
+
+The name carries the idea. In Indonesian, cair means liquid; of money it also means paid
+out. Gaji cair is wages that have landed, mencairkan is to cash out, and the tagline
+"Gaji yang cair saat kamu kerja" means "wages that become liquid while you work."
+Earnings are made every second, but the weekly payroll cycle keeps them frozen; Cair makes
+what has already been earned liquid the moment it is earned.
+
+Live demo (simulated rail): https://use-cair.vercel.app. Real testnet proof:
+https://use-cair.vercel.app/proof. Code: https://github.com/topmember-build/cair.
+Video (1:45): https://youtu.be/yhuWsEsiudg.
+
+**Supporting detail for longer answers.**
+
 **Cair** pays informal shift workers the wages they have already earned, the moment they
 earn them, over Fiber Network: any amount, any time, for nothing.
 
