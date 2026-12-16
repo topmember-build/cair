@@ -99,6 +99,18 @@ const floatAccount = (employerId: string) => `float:employer:${employerId}`;
 const wageAccount = (employerId: string) => `expense:wage:employer:${employerId}`;
 const bankAccount = (employerId: string) => `bank:employer:${employerId}`;
 
+const WIB_OFFSET_MS = 7 * 3_600_000;
+const DAY_MS = 24 * 3_600_000;
+
+/**
+ * Midnight in Jakarta (UTC+7, no daylight saving) for the day containing `now`.
+ * The product is Indonesian; "today" must not roll over at 07:00 WIB because a
+ * serverless host happens to run in UTC.
+ */
+export function startOfWibDay(now: number): number {
+  return Math.floor((now + WIB_OFFSET_MS) / DAY_MS) * DAY_MS - WIB_OFFSET_MS;
+}
+
 function asEmployer(row: Row | undefined): Employer | null {
   if (!row) return null;
   return {
@@ -370,15 +382,14 @@ export class Store {
         return a.worker.name.localeCompare(b.worker.name, "id");
       });
 
-    const startOfDay = new Date(now);
-    startOfDay.setHours(0, 0, 0, 0);
+    const dayStart = startOfWibDay(now);
 
     const paidRow = this.db
       .prepare(
         `SELECT COALESCE(SUM(amount_sen), 0) AS paid FROM payouts
          WHERE employer_id = ? AND status = 'paid' AND created_at >= ?`,
       )
-      .get(employerId, startOfDay.getTime()) as Row;
+      .get(employerId, dayStart) as Row;
 
     const topupRows = this.db
       .prepare("SELECT * FROM topups WHERE employer_id = ? ORDER BY created_at DESC LIMIT 8")
@@ -501,6 +512,14 @@ export class Store {
         throw new DomainError(
           "idempotency_conflict",
           `That idempotency key already paid ${prior.amountSen} sen to ${prior.workerId}`,
+        );
+      }
+      // A failed payout is terminal: a replayed key must report the failure,
+      // never a success receipt. The caller can retry with a fresh key.
+      if (prior.status === "failed") {
+        throw new DomainError(
+          "rail_failed",
+          prior.error ?? "That payment failed and its reservation was reversed",
         );
       }
       return prior;

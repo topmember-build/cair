@@ -39,6 +39,19 @@ export function formatNumber(sen: number): string {
   return group(String(Math.floor(Math.abs(sen) / SEN_PER_RUPIAH)));
 }
 
+/**
+ * Parse a whole-rupiah amount typed by a worker ("7500", "7.500", "Rp 7.500")
+ * into integer sen. Returns null for empty, zero, or oversized input. IDR has
+ * no circulating subunit, so the typed unit is whole rupiah.
+ */
+export function parseRupiahInput(text: string): number | null {
+  const digits = text.replace(/[^\d]/g, "");
+  if (digits.length === 0 || digits.length > 12) return null;
+  const rupiah = Number(digits);
+  if (!Number.isSafeInteger(rupiah) || rupiah <= 0) return null;
+  return rupiah * SEN_PER_RUPIAH;
+}
+
 export function assertSen(value: number, label = "amount"): number {
   if (!Number.isSafeInteger(value)) {
     throw new Error(`${label} must be a safe integer number of sen, got ${value}`);

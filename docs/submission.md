@@ -11,10 +11,10 @@ the call; where we are estimating, we say so.*
 earn them, over Fiber Network: any amount, any time, for nothing.
 
 A worker in a laundry in Bandung earns Rp 24.000 an hour. Forty minutes into a shift she
-has earned Rp 16.000. She cannot touch it: no e-wallet or bank will move Rp 16.000,
-because the flat fee for the transfer (Rp 2.500-6.500 at agent and interbank rates) is a
-fifth of the money. So her wages batch into a weekly payout, and when cash runs out on a
-Wednesday she borrows from an online lender at a rate that eats the next two weeks.
+has earned Rp 16.000. Moving that amount through an e-wallet or a bank costs a flat
+Rp 2.500-6.500 (agent and interbank rates), 16 to 41 percent of the money. So her wages
+batch into a weekly payout, and when cash runs out on a Wednesday she borrows from an
+online lender at a rate that eats the next two weeks.
 
 Cair removes the batch. The employer funds a float up front. Staff clock in; wages accrue
 per second against that float; any part of what has been earned settles to the worker's
@@ -31,6 +31,11 @@ as the first: nothing.
 <https://use-cair.vercel.app>, with the testnet proof at
 <https://use-cair.vercel.app/proof>. Open `/employer` and `/worker`. No login, no
 setup: the demo opens on a funded shop with a worker already mid-shift.
+
+**Hosted demo caveat.** The public demo is one shared instance on a temporary
+per-instance database. Every visitor changes the same ledger, so another visitor's
+top-up, withdrawal or armed test persists until a new server instance reseeds the shop.
+If Rina is off shift when you open `/worker`, press **Mulai kerja**.
 
 **Proof.** A 2.500.000 shannon keysend settled on a funded CKB testnet channel between two
 fnn v0.10.1 nodes, fee `0x0`, with the hash and screenshots in
@@ -73,7 +78,7 @@ Two surfaces, one ledger, one rail.
 | Surface | What it does |
 | --- | --- |
 | **Owner console** (`/employer`) | Fund the float on the simulated rail (the fnn rail refuses a top-up: no employer-side node yet), see who is on shift, watch wages accrue per worker, a live cash-flow feed of every movement in and out, and a one-shot failure button that arms the next simulated payout to fail so the reversal can be watched end to end. A health strip recomputes the books on every load, and a strip says when the demo data is per-instance. |
-| **Worker wallet** (`/worker`) | Clock in, watch the balance climb by the second, withdraw any amount (Rp 5.000, Rp 10.000, Rp 25.000 or all of it), and get a receipt with the payment hash and the rail latency. |
+| **Worker wallet** (`/worker`) | Clock in, watch the balance climb by the second, withdraw any rupiah amount (tap a chip or type a custom amount up to what is available), and get a receipt with the payment hash and the rail latency. |
 | **Landing** (`/`) | The argument: the fee comparison, the three-step model, and an explicit statement of what is real and what is simulated. |
 
 A 90-second demo path:
@@ -81,11 +86,15 @@ A 90-second demo path:
 1. `/employer`: float is Rp 1.500.000, Rina is 90 minutes into a shift and has earned
    Rp 36.000. Top up Rp 500.000 on the simulated rail; the ledger and the feed update.
    (On the fnn rail the top-up refuses: there is no employer-side node yet.)
-2. `/worker?w=w_rina`: the balance is already live. Tap **Rp 10.000**, tap **Tarik**.
+2. `/worker?w=w_rina`: the balance is already live. Tap **Rp 10.000** (or type any
+   amount up to what is available), tap **Tarik**.
 3. Receipt: *"Rp 10.000 masuk dalam hitungan detik."* The owner's feed now shows the
    outgoing payment with the same tx hash.
 4. **Selesai kerja & cairkan sisa**: the remainder settles in one final payment, and the
    worker's balance goes to zero with nothing owed.
+
+The hosted demo is one shared instance: any visitor's changes persist in the same ledger
+until a new server instance reseeds it, so if Rina is off shift, press **Mulai kerja**.
 
 ---
 
@@ -103,14 +112,18 @@ product only exists because of the properties of a payment channel:
 | **A channel as a reserve** | The float is designed to be channel liquidity. In this build the float is seeded in the ledger and the testnet channel is funded separately; the proof and the video say so. Wages are backed *before* they are earned, which is what makes this settlement rather than credit. |
 
 **Idempotency is a payment-rails problem, not a UI problem.** A worker on a bad
-connection taps "Tarik" twice. Cair writes a reservation row in the same synchronous
-transaction that checks available balance, keyed on a client-generated idempotency key;
-the second tap hits the unique constraint and returns the first payment. If the rail call
-then fails, the reservation is reversed, the float is restored, and the failed payment
-stays visible in history. In the hosted demo the owner console has a one-shot button,
-**Uji: gagalkan penarikan berikutnya**, that forces the next simulated payout to fail so
-a judge can watch exactly this path, including the successful retry. There are 26 tests,
-including both of these paths.
+connection taps "Tarik" twice or retries after a lost response. Cair reserves in the
+same synchronous transaction that checks available balance, keyed on a client-generated
+idempotency key. A retry with the same key finds the existing row: a paid row is
+returned as-is, a failed row reports the failure rather than a paid receipt, a row still
+in flight is not shown as a receipt, and the UNIQUE index is the backstop against a
+concurrent insert. The browser keeps one key per withdrawal intent across retries of the
+same worker and amount, so a response lost after the rail paid is replayed instead of
+paying twice. If the rail call fails, the reservation is reversed, the float is restored,
+and the failed payment stays visible in history. In the hosted demo the owner console has
+a one-shot button, **Uji: gagalkan penarikan berikutnya**, that forces the next simulated
+payout to fail so a judge can watch exactly this path, including the successful retry.
+There are 30 tests, including both of these paths.
 
 ---
 
@@ -169,8 +182,12 @@ counsel before a live pilot, not a claim in this submission.
 3. **Direct, through the trades.** Laundry and cafe owner groups on WhatsApp are dense and
    small; 20 shops in one kota is a reachable market for a founder-led launch.
 
-**Evidence we would gather in the first 30 days** (we are explicit that these are
-hypotheses, not results):
+**What we did not gather during the build window.** No customer interviews, surveys,
+waitlist signups or pilot agreements. We did not have user conversations to report, and
+we are not presenting desk research as field evidence. The list below is the research
+plan for the first 30 days, not results.
+
+**Evidence we would gather in the first 30 days** (explicitly hypotheses, not results):
 
 - % of staff who withdraw at least once per shift cycle when the fee is zero
 - median withdrawal size and the distribution of withdrawals per worker per week
@@ -223,11 +240,11 @@ the cap rather than accruing for ever: a labour-protection default, not an accou
 convenience.
 
 **The ledger.** Double-entry, in SQLite, with accounts for the employer float, the bank
-side of a top-up, and the network. `GET /api/health` recomputes
-`float = top-ups - settled payouts` from the journal and refuses to report healthy if a
-payment is stuck in flight or the books disagree. The employer console shows that verdict
-on every load. A demo that lies about its own books is not a demo of an accounting
-product.
+side of a top-up, and wage expense (`expense:wage:employer:...`). `GET /api/health`
+recomputes `float = top-ups - settled payouts` from the journal and refuses to report
+healthy if a payment is stuck in flight or the books disagree. The employer console shows
+that verdict on every load. A demo that lies about its own books is not a demo of an
+accounting product.
 
 **The payout path** (`requestPayout` in `src/lib/store.ts`):
 
@@ -235,18 +252,21 @@ product.
 BEGIN
   check available = earned - paid - inFlight   (all shifts, not just the open one)
   check float covers it
-  INSERT payout (status = 'reserved', idem_key UNIQUE)
-  INSERT ledger entry (float -> network)
+  INSERT payout (status = 'paying', idem_key UNIQUE)
+  INSERT ledger entry (float -> expense:wage)
 COMMIT
-  rail.pay(amount, workerPubkey)     <- keysend, outside the transaction
+  rail.payout(amount, workerPubkey)     <- keysend, outside the transaction
   UPDATE payout (status = 'paid', tx_ref, latency)
 ```
 
 A failure reverses the ledger entry and marks the payout `failed` with its reason. The
 reservation-before-the-call ordering is the safety property: it is what stops two taps,
-or two servers, from spending the same rupiah. The owner console's one-shot test
-(`POST /api/demo/fail-next`) arms the next simulated payout to fail once; it is refused
-with `409 not_simulated` on the real Fiber rail, where the next payment is real money.
+or two servers, from spending the same rupiah. A key reused for a different worker or
+amount is a `409`; a replayed key for a paid payout returns that payout, and for a failed
+payout reports the failure (`502 rail_failed`) rather than a success receipt. The owner
+console's one-shot test (`POST /api/demo/fail-next`) arms the next simulated payout to
+fail once; it is refused with `409 not_simulated` on the real Fiber rail, where the next
+payment is real money.
 
 **The rail boundary.** `PaymentRail` is one interface with two implementations:
 `SimulatedRail` (default) and `FnnRail`, which speaks fnn's JSON-RPC. Nothing outside
@@ -297,8 +317,8 @@ We would rather be believed than impressive. Every screen that moves money carri
 - The employer's bank top-up (the demo starts from a seeded float; on the fnn rail a
   top-up refuses rather than credit an invoice nobody paid)
 - KYC / identity (out of scope for the demo)
-- A worker-hosted browser Fiber node (the COOP/COEP headers are in place; the node and
-  its adapter are not shipped)
+- A worker-hosted browser Fiber node (COOP/COEP headers are scoped to the worker and
+  owner pages as groundwork; the node and its adapter are not shipped)
 - The weekly receipt anchored on CKB L1
 - **Mainnet and independent operators.** The real payments run on three local testnet
   nodes we operate. The routed payment proves forwarding across two channels, not
@@ -351,13 +371,16 @@ Cair was built with AI assistance, and we want to be precise about it rather tha
   `docs/fiber-proof.md`; the hosted demo uses the simulated rail and announces it in the
   UI and in the README.
 
+**Allowance claimed: none.** We are not claiming the $20 AI tooling allowance and have no
+receipts to attach. The disclosure above is for transparency.
+
 ---
 
 ## Appendix: verifying it in sixty seconds
 
 ```bash
 npm install
-npm test          # 26 tests: accrual, ledger, idempotency, rail failure
+npm test          # 30 tests: accrual, ledger, idempotency, WIB day, rail failure
 npm run dev       # http://localhost:3000
 node scripts/smoke.mjs   # end-to-end against the running server, prints PASS/FAIL
 npm run rail:check       # real node identity, channels and peers, if one is running

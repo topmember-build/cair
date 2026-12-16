@@ -21,10 +21,10 @@ run: Rp 10.000, 0,38 s, hash `0xd85b...`, recorded in
 [`docs/proof/video-take.json`](docs/proof/video-take.json). The hosted demo runs the
 simulated rail and labels it.
 
-A worker at a laundry earns Rp 16.000 in forty minutes. No bank or e-wallet will move
-that amount, because the flat fee for a transfer can be up to two-fifths of the money.
-So wages batch into a weekly payout, and when cash runs out mid-cycle the worker borrows
-from an online lender or from the boss.
+A worker at a laundry earns Rp 16.000 in forty minutes. Moving that amount through
+a bank or e-wallet costs a flat Rp 2.500-6.500, 16 to 41 percent of the money. So
+wages batch into a weekly payout, and when cash runs out mid-cycle the worker
+borrows from an online lender or from the boss.
 
 Cair removes the batch. Staff clock in, earnings accrue per second against a float the
 employer has already set aside, and any part of what has been earned can be settled to
@@ -55,7 +55,7 @@ the argument. Full Indonesian copy is road map, not a claim.
 | Surface | Path | What to do |
 | --- | --- | --- |
 | Owner console | `/employer` | Top up the float, watch six staff accrue, see the cash-flow feed |
-| Worker wallet | `/worker` | Clock in, watch the counter tick, withdraw any amount |
+| Worker wallet | `/worker` | Clock in, watch the counter tick, tap a chip or type any rupiah amount, withdraw |
 
 A 90-second path:
 
@@ -63,8 +63,9 @@ A 90-second path:
    simulated rail the ledger and the cash-flow feed update from a simulated rail call;
    on the fnn rail the same button refuses, because there is no employer-side node to
    pay a top-up invoice.
-2. `/worker?w=w_rina`: press **Mulai kerja**.
-3. Watch *Bisa ditarik sekarang* climb. Tap a chip, tap **Tarik**.
+2. `/worker?w=w_rina`: press **Mulai kerja** if Rina is off shift.
+3. Watch *Bisa ditarik sekarang* climb. Tap a chip or type any rupiah amount up to
+   what is available, then tap **Tarik**.
 4. The payment lands, the receipt shows the rail latency, and the employer's feed
    shows the outgoing payment.
 5. Press **Selesai kerja & cairkan sisa**: the remainder settles in one final payment.
@@ -73,6 +74,11 @@ A 90-second path:
    `/worker?w=w_rina`: the rail refuses, the reservation reverses, the worker's available
    balance and the float stay whole, a failed row stays in both histories, and the next
    withdrawal succeeds. The switch is one-shot and simulated-rail only.
+
+**One shared instance.** Every visitor to the hosted demo changes the same ledger, so
+another visitor's top-up, withdrawal or armed test persists until a new server instance
+starts. The hosted database is temporary and reseeds a new instance; the Dockerfile plus
+a volume is the persistent path. If Rina is off shift, press **Mulai kerja**.
 
 **Reset** between local takes: `POST /api/demo/reset` (button at the bottom of the
 console when reset is enabled). It is on in development and off in production unless
@@ -95,7 +101,7 @@ We would rather be believed than impressive.
 | Per-second accrual, one pure function shared by screen and server | Fiat cash-out to a bank or e-wallet (needs a licensed disbursement partner) |
 | Double-entry ledger in integer sen, with a live invariant check | The employer's bank top-up (the seeded float is the starting point; on the fnn rail a top-up refuses rather than credit an unpaid invoice) |
 | Reservation before the rail call, so two taps can never spend the same rupiah | KYC / identity |
-| Idempotent payouts and a reversal path when the rail fails | Worker's browser-hosted Fiber node (COOP/COEP headers are in place; the node and its adapter are not shipped) |
+| Idempotent payouts and a reversal path when the rail fails | Worker's browser-hosted Fiber node (COOP/COEP headers are scoped to the worker and owner pages as groundwork; the node and its adapter are not shipped) |
 | The `PaymentRail` boundary, and an fnn adapter that settled real keysends on funded CKB testnet channels: a direct payment `0x25c3...` and a routed A -> B -> C payment `0x7f3a...` through a forwarder that ended net zero, both fee `0x0` | Pathfinding across independent operators, mainnet, fiat cash-out, KYC, and a worker-hosted browser node |
 
 The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
@@ -121,7 +127,7 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
         |  shift-end settlement
         v
    worker's node
-   worker wallet (installable web app). A browser-hosted node is road map.
+   worker wallet (web app). A browser-hosted node is road map.
 ```
 
 * **Channels**: the employer's float lives on a channel to the hub. The float is the
@@ -134,8 +140,11 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
   round-trip, because a worker should not have to be online to be paid.
 * **Idempotency + reservation**: the ledger row is written *before* the rail call, in a
   synchronous transaction; a failure reverses it and leaves an auditable failed payment.
-  A key replayed with the same amount returns the original payment; a key reused for a
-  different amount is a 409, never a silent "already paid" for the wrong amount.
+  A key replayed with the same amount returns the original payment, except that a failed
+  payment reports the failure rather than a paid receipt; a key reused for a different
+  amount is a 409, never a silent "already paid" for the wrong amount. The browser keeps
+  one key per withdrawal intent across retries, so a response lost after the rail paid is
+  replayed instead of paying twice.
 * **UDT**: amounts are converted to the asset's smallest unit only inside the adapter
   (`RUSD` on testnet), never in the product logic.
 
@@ -229,7 +238,7 @@ src/
     api/...                  route handlers (bootstrap, employer, worker, health, reset)
     icon.svg                 favicon (the mark on an ink squircle)
     opengraph-image.png      social card, 1200x630, from the real display font
-    manifest.ts              installable app metadata
+    manifest.ts              web app manifest metadata (no service worker shipped)
   components/
     CairMark.tsx             the drop mark, one path
     CairLogo.tsx             mark plus wordmark
@@ -240,7 +249,7 @@ src/
     store.ts                 ledger, payouts, invariants
     rail.ts                  PaymentRail + SimulatedRail + FnnRail
     db.ts                    SQLite schema
-tests/core.test.ts           26 tests, including double-tap, rail failure and one-shot reversal
+tests/core.test.ts           30 tests, including double-tap, retry key, rail failure and one-shot reversal
 ```
 
 ---

@@ -255,9 +255,9 @@ same hash). Raw values are in `proof/multihop.json`.
 - **The hosted demo is still simulated.** `https://use-cair.vercel.app` has no
   Fiber node behind it and shows the **SIMULATED RAIL** badge. This proof was run
   locally with `CAIR_RAIL=fnn`.
-- **The worker node is not in a browser.** B and C are local fnn processes. A
-  browser-hosted node with COOP/COEP headers is shipped as a boundary, not as a
-  working wallet.
+- **The worker node is not in a browser.** B and C are local fnn processes. The
+  COOP/COEP headers are scoped to the wallet and owner pages as groundwork for a
+  browser-hosted node; no working browser wallet is shipped.
 - **One payment is not a throughput test.** No concurrency, no sustained load,
   no channel exhaustion, no force-close or recovery drill.
 

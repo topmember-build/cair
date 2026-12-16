@@ -47,9 +47,12 @@ directory and seeds the demo shop on first use. The consequence, stated plainly:
   Rina 90 minutes into a shift, on whatever instance answers first.
 - Within that instance everything behaves: withdrawals reserve, settle, and appear
   in the owner's feed.
+- That instance is **shared by every visitor**: another visitor's top-up, withdrawal
+  or armed failure test is the state the next visitor sees, until the instance is
+  recycled or a new one answers. If Rina is off shift, press **Mulai kerja**.
 - If the instance is recycled, an idle visitor may land on a different instance and
   see the demo reset. **Reset demo** makes that a supported action rather than a
-  surprise.
+  surprise (off in production unless `CAIR_ALLOW_RESET=1`).
 
 That is fine for a judged demo and wrong for a product. For an honest deploy, run
 the app where it owns a disk:

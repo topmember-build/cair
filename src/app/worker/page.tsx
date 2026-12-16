@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CairLogo } from "@/components/CairLogo";
 import { RailBadge, type RailSummary } from "@/components/RailBadge";
 import { accruedSen } from "@/lib/accrual";
-import { formatIDR, formatNumber } from "@/lib/money";
+import { keyForWithdrawal, type PendingWithdrawal } from "@/lib/idempotency";
+import { formatIDR, formatNumber, parseRupiahInput } from "@/lib/money";
 import { useApi } from "@/lib/useApi";
 import type { Payout, WorkerState } from "@/lib/store";
 
@@ -25,6 +26,7 @@ export default function WorkerPage() {
   const [workerId, setWorkerId] = useState("w_rina");
   const [now, setNow] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
+  const [customText, setCustomText] = useState("");
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
   const [receipt, setReceipt] = useState<Payout | null>(null);
@@ -32,6 +34,7 @@ export default function WorkerPage() {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const withdrawButtonRef = useRef<HTMLButtonElement | null>(null);
   const lastFocusRef = useRef<HTMLElement | null>(null);
+  const pendingWithdrawalRef = useRef<PendingWithdrawal | null>(null);
 
   useEffect(() => {
     const param = new URLSearchParams(window.location.search).get("w");
@@ -124,24 +127,40 @@ export default function WorkerPage() {
   );
   const allSen = Math.floor(available / 100) * 100;
   const defaultAmount = Math.min(10_000 * 100, allSen);
-  const amount = Math.min(selected ?? defaultAmount, allSen);
-  const canWithdraw = !!data && available > 0 && !busy;
+  const customTyped = customText.trim() !== "";
+  const customSen = customTyped ? parseRupiahInput(customText) : null;
+  const customInvalid = customTyped && customSen === null;
+  const amount = customTyped ? (customSen ?? 0) : Math.min(selected ?? defaultAmount, allSen);
+  const exceedsAvailable = customTyped && customSen !== null && customSen > allSen;
+  const canWithdraw =
+    !!data && available > 0 && !busy && amount > 0 && amount <= allSen;
 
   async function withdraw() {
-    if (!data || amount <= 0) return;
+    if (!data || amount <= 0 || amount > allSen) return;
     setBusy(true);
     setToast(null);
-    // A stable key per tap: a double tap or a retry can never pay twice.
-    const idempotencyKey = crypto.randomUUID();
+    // One key per withdrawal intent: a retry of the same worker and amount
+    // reuses the key, so a response lost after the rail paid is replayed
+    // instead of paying twice. Only a terminal answer drops the intent.
+    const intent = keyForWithdrawal(
+      pendingWithdrawalRef.current,
+      workerId,
+      amount,
+      () => crypto.randomUUID(),
+    );
+    pendingWithdrawalRef.current = intent;
+    let keepIntent = true;
     try {
       const res = await fetch(`/api/worker/${workerId}/payout`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ amountSen: amount, idempotencyKey }),
+        body: JSON.stringify({ amountSen: intent.amountSen, idempotencyKey: intent.key }),
       });
       const json = await res.json();
       if (!res.ok) {
-        if (json?.error?.code === "rail_failed") {
+        const code = json?.error?.code;
+        if (code === "rail_failed") {
+          keepIntent = false;
           await refetch();
           setToast({
             kind: "bad",
@@ -149,18 +168,31 @@ export default function WorkerPage() {
           });
           return;
         }
+        if (res.status < 500) keepIntent = false;
         throw new Error(json?.error?.message ?? "Gagal mengirim");
       }
       const payout = json.payout as Payout;
+      // A replay of an in-flight request is not a receipt yet. Only a paid
+      // payout closes the intent and opens the proof dialog.
+      if (payout.status !== "paid") {
+        throw new Error("Pembayaran belum selesai. Coba lagi sebentar.");
+      }
+      keepIntent = false;
       // Keep the proof on screen: the full payment hash is the difference
       // between a demo of a receipt and the receipt.
       setReceipt(payout);
       setToast(null);
       setSelected(null);
+      setCustomText("");
       await refetch();
     } catch (err) {
+      // A network error or a failed body parse is ambiguous: the payment may
+      // have succeeded. Pin the attempted amount so the retry sends the same
+      // request and reuses the same key.
+      if (keepIntent && !customTyped) setSelected(intent.amountSen);
       setToast({ kind: "bad", text: (err as Error).message });
     } finally {
+      if (!keepIntent) pendingWithdrawalRef.current = null;
       setBusy(false);
     }
   }
@@ -258,6 +290,8 @@ export default function WorkerPage() {
               onChange={(event) => {
                 setWorkerId(event.target.value);
                 setSelected(null);
+                setCustomText("");
+                pendingWithdrawalRef.current = null;
                 setToast(null);
               }}
             >
@@ -279,6 +313,12 @@ export default function WorkerPage() {
             <dt>Biaya tarik</dt>
             <dd>Rp 0, tanpa minimum</dd>
           </dl>
+
+          <p className="tiny" style={{ marginTop: 14, maxWidth: 340 }}>
+            Shared demo: every visitor changes the same ledger, so the balance may
+            reflect another visitor&apos;s last action. If Rina is off shift, press{" "}
+            <strong>Mulai kerja</strong>. A new server instance reseeds the shop.
+          </p>
 
           {error ? (
             <div className="toast toast-bad" style={{ marginTop: 18 }}>
@@ -333,9 +373,12 @@ export default function WorkerPage() {
                     <button
                       key={rupiah}
                       className="chip"
-                      data-active={selected === value}
+                      data-active={!customTyped && selected === value}
                       disabled={disabled}
-                      onClick={() => setSelected(value)}
+                      onClick={() => {
+                        setCustomText("");
+                        setSelected(value);
+                      }}
                     >
                       {formatNumber(value)}
                     </button>
@@ -343,13 +386,46 @@ export default function WorkerPage() {
                 })}
                 <button
                   className="chip"
-                  data-active={selected !== null && selected >= allSen && allSen > 0}
+                  data-active={!customTyped && selected !== null && selected >= allSen && allSen > 0}
                   disabled={allSen <= 0}
-                  onClick={() => setSelected(allSen)}
+                  onClick={() => {
+                    setCustomText("");
+                    setSelected(allSen);
+                  }}
                 >
                   Semua
                 </button>
               </div>
+
+              <label className="stat-label custom-label" htmlFor="custom-amount">
+                Atau tulis nominal lain (Rp)
+              </label>
+              <div className="custom-amount">
+                <span>Rp</span>
+                <input
+                  id="custom-amount"
+                  className="input"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder={formatNumber(defaultAmount)}
+                  value={customText}
+                  aria-invalid={customInvalid || exceedsAvailable}
+                  onChange={(event) => {
+                    setCustomText(event.target.value);
+                    setSelected(null);
+                    setToast(null);
+                  }}
+                />
+              </div>
+
+              {customInvalid || exceedsAvailable ? (
+                <div className="custom-error" role="alert">
+                  {customInvalid
+                    ? "Nominal tidak valid. Tulis angka rupiah, misalnya 7500."
+                    : `Maksimal yang bisa ditarik sekarang ${formatIDR(allSen)}.`}
+                </div>
+              ) : null}
 
               {data?.rail?.failureArmed ? (
                 <div className="phone-test" role="status">
@@ -429,7 +505,9 @@ export default function WorkerPage() {
                           {new Date(item.createdAt).toLocaleTimeString("id-ID", {
                             hour: "2-digit",
                             minute: "2-digit",
-                          })}
+                            timeZone: "Asia/Jakarta",
+                          })}{" "}
+                          WIB
                           {item.latencyMs ? ` / ${seconds(item.latencyMs)} detik` : ""}
                         </span>
                       </div>

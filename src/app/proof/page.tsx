@@ -267,7 +267,9 @@ export default function ProofPage() {
                 Those are roadmap and labelled in the app and the submission.
               </li>
               <li>
-                <strong>Customer traffic.</strong> There are no users yet. The unit
+                <strong>Customer traffic and a private hosted demo.</strong> There are no
+                users yet. The public site is one shared instance on a temporary database:
+                any visitor can change the ledger, and a new instance reseeds it. The unit
                 economics in the submission are a model, marked as a model.
               </li>
             </ul>
@@ -278,9 +280,9 @@ export default function ProofPage() {
               <div className="eyebrow">Check it yourself</div>
               <code className="cmd">npm test</code>
               <p className="tiny" style={{ marginTop: 8 }}>
-                26 tests: accrual, ledger, idempotency, rail failure and reversal,
-                and the one-shot simulated failure switch behind the button in the
-                hosted owner console.
+                30 tests: accrual, ledger, idempotency (including retries), the WIB day
+                boundary, rail failure and reversal, and the one-shot simulated failure
+                switch behind the button in the hosted owner console.
               </p>
               <code className="cmd" style={{ marginTop: 12 }}>
                 node scripts/smoke.mjs

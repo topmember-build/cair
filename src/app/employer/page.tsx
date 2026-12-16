@@ -230,7 +230,7 @@ export default function EmployerPage() {
           <div className="stat">
             <div className="stat-label">Dibayar hari ini</div>
             <div className="stat-value">{formatIDR(data?.paidTodaySen ?? 0)}</div>
-            <div className="stat-hint">Semua penarikan + sisa shift</div>
+            <div className="stat-hint">Sejak 00.00 WIB: penarikan + sisa shift</div>
           </div>
           <div className="stat">
             <div className="stat-label">Biaya ke pekerja</div>
@@ -431,6 +431,19 @@ export default function EmployerPage() {
                 </div>
               </div>
             ) : null}
+
+            <div className="note-strip">
+              <span className="dot dot-amber" style={{ marginTop: 6 }} />
+              <div>
+                <strong>One shared demo instance.</strong> Every visitor changes the same
+                ledger, so another visitor&apos;s top-ups, withdrawals or armed test persist
+                until a new instance starts. If Rina is off shift, open{" "}
+                <Link className="link" href="/worker?w=w_rina">
+                  tampilan pekerja
+                </Link>{" "}
+                and press <strong>Mulai kerja</strong>.
+              </div>
+            </div>
 
             <div className="note-strip">
               <span className="dot" style={{ marginTop: 6 }} />

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { assertSen, formatIDR, rupiahToSen } from "../src/lib/money";
+import { assertSen, formatIDR, parseRupiahInput, rupiahToSen } from "../src/lib/money";
 import { accruedSen } from "../src/lib/accrual";
 import { openDb } from "../src/lib/db";
-import { DomainError, Store } from "../src/lib/store";
+import { keyForWithdrawal } from "../src/lib/idempotency";
+import { DomainError, startOfWibDay, Store } from "../src/lib/store";
 import { STATUS_BY_CODE, statusForCode } from "../src/lib/errors";
 import { asJsonObject } from "../src/lib/body";
 import type { PaymentRail, PayoutResult } from "../src/lib/rail";
@@ -50,6 +51,16 @@ describe("money", () => {
     expect(() => assertSen(1.5)).toThrow();
     expect(() => assertSen(Number.NaN)).toThrow();
     expect(assertSen(250)).toBe(250);
+  });
+
+  it("parses a typed rupiah amount into integer sen", () => {
+    expect(parseRupiahInput("7500")).toBe(750_000);
+    expect(parseRupiahInput("7.500")).toBe(750_000);
+    expect(parseRupiahInput("Rp 12.345")).toBe(1_234_500);
+    expect(parseRupiahInput("")).toBeNull();
+    expect(parseRupiahInput("0")).toBeNull();
+    expect(parseRupiahInput("abc")).toBeNull();
+    expect(parseRupiahInput("9999999999999")).toBeNull();
   });
 });
 
@@ -141,6 +152,21 @@ describe("store: paying a worker", () => {
     ).rejects.toMatchObject({ code: "idempotency_conflict" });
     expect(rail.calls).toBe(1);
     expect(store.workerState("w_rina", T0 + HOUR).paidSen).toBe(500_000);
+  });
+
+  it("reports a failed payout as failed when its key is replayed", async () => {
+    const store = fresh();
+    store.startShift("w_rina", T0);
+    await expect(
+      store.requestPayout("w_rina", 500_000, "k-failed", new FakeRail(true), T0 + HOUR),
+    ).rejects.toMatchObject({ code: "rail_failed" });
+
+    // A retry of a failed intent must never come back as a paid receipt.
+    await expect(
+      store.requestPayout("w_rina", 500_000, "k-failed", new FakeRail(), T0 + HOUR),
+    ).rejects.toMatchObject({ code: "rail_failed" });
+    expect(store.workerState("w_rina", T0 + HOUR).paidSen).toBe(0);
+    expect(store.health().ok).toBe(true);
   });
 
   it("reverses the ledger when the rail fails", async () => {
@@ -335,6 +361,25 @@ describe("rail: simulated one-shot failure", () => {
   });
 });
 
+describe("withdrawal intent key", () => {
+  it("reuses the key for a retry of the same worker and amount", () => {
+    let n = 0;
+    const makeKey = () => `key-${++n}`;
+    const first = keyForWithdrawal(null, "w_rina", 750_000, makeKey);
+    expect(first.key).toBe("key-1");
+
+    const retry = keyForWithdrawal(first, "w_rina", 750_000, makeKey);
+    expect(retry).toBe(first);
+    expect(retry.key).toBe("key-1");
+    expect(n).toBe(1);
+
+    const differentAmount = keyForWithdrawal(first, "w_rina", 800_000, makeKey);
+    expect(differentAmount.key).toBe("key-2");
+    const differentWorker = keyForWithdrawal(first, "w_dwi", 750_000, makeKey);
+    expect(differentWorker.key).toBe("key-3");
+  });
+});
+
 describe("store: employer view", () => {
   it("shows the float, active staff and today's payouts", async () => {
     const store = fresh();
@@ -348,5 +393,18 @@ describe("store: employer view", () => {
     expect(view.activeCount).toBe(1);
     expect(view.paidTodaySen).toBe(300_000);
     expect(view.floatSen).toBe(150_000_000 - 300_000);
+  });
+
+  it("counts today's payouts from midnight WIB, not the server's local midnight", async () => {
+    const store = fresh();
+    const rail = new FakeRail();
+    const lateWib = Date.UTC(2026, 11, 16, 16, 30); // 23:30 WIB, 16 Dec
+    const afterMidnight = Date.UTC(2026, 11, 16, 17, 30); // 00:30 WIB, 17 Dec
+    expect(startOfWibDay(lateWib)).toBe(Date.UTC(2026, 11, 15, 17, 0));
+
+    store.startShift("w_rina", lateWib - HOUR);
+    await store.requestPayout("w_rina", 300_000, "k-wib", rail, lateWib);
+    expect(store.employerView("emp_sari", lateWib).paidTodaySen).toBe(300_000);
+    expect(store.employerView("emp_sari", afterMidnight).paidTodaySen).toBe(0);
   });
 });

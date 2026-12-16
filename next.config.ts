@@ -5,22 +5,26 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // No free version fingerprint on a page a judge opens before reading a word.
   poweredByHeader: false,
-  // Required for the browser Fiber node (@nervosnetwork/fiber-js) to use
-  // SharedArrayBuffer when a worker runs their own node. Harmless otherwise.
-  //
-  // Frame options are deliberately absent: the hackathon gallery may embed this
-  // page, and `frame-ancestors` would blank it there.
+  // The wallet and owner pages are the browser-node groundwork, so the
+  // cross-origin isolation headers stay scoped there. They are deliberately
+  // absent on `/` and `/proof`: `require-corp` blocks the YouTube embed on
+  // `/proof` (the player sends no COEP header) and buys nothing on the landing
+  // page. Frame options are absent too: the hackathon gallery may embed the
+  // demo, and `frame-ancestors` would blank it there.
   async headers() {
+    const security = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    ];
+    const isolated = [
+      ...security,
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+      { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
+    ];
     return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-          { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        ],
-      },
+      { source: "/employer/:path*", headers: isolated },
+      { source: "/worker/:path*", headers: isolated },
+      { source: "/:path*", headers: security },
     ];
   },
 };

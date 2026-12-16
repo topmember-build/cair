@@ -47,8 +47,8 @@ export default async function Home() {
             </h1>
             <p className="lede">
               Earned wage, streaming to the minute. A worker earns Rp 16.000 in forty
-              minutes. No bank or e-wallet will move that amount, because the flat fee can
-              be up to two-fifths of the money. On Fiber it costs nothing and lands in
+              minutes. Moving it through a bank or e-wallet costs a flat Rp 2.500-6.500,
+              16 to 41 percent of the money. On Fiber it costs nothing and lands in
               under a second.
             </p>
             <div className="hero-actions">
@@ -201,7 +201,10 @@ export default async function Home() {
               <div>
                 <strong>Hosted demo data.</strong> The public site runs on a serverless
                 instance with a temporary database, so a new instance reseeds the shop.
-                The Dockerfile plus a volume is the persistent path.
+                It is also one shared instance: every visitor changes the same ledger,
+                and another visitor&apos;s top-ups or withdrawals persist until a new
+                instance starts. Press <strong>Mulai kerja</strong> on the worker screen
+                if Rina is off shift. The Dockerfile plus a volume is the persistent path.
               </div>
             </div>
             <div className="note-strip">

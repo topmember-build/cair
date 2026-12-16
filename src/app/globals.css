@@ -907,6 +907,7 @@ body::before {
 }
 
 .select:focus-visible,
+.input:focus-visible,
 .btn:focus-visible,
 .chip:focus-visible,
 .nav-link:focus-visible,
@@ -915,6 +916,56 @@ body::before {
 .who:focus-visible {
   outline: 2px solid var(--mint);
   outline-offset: 2px;
+}
+
+.custom-label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.custom-amount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 0 12px;
+  background: var(--card);
+}
+
+.custom-amount span {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink-50);
+}
+
+.custom-amount .input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--ink);
+}
+
+.custom-amount .input:focus-visible {
+  outline: none;
+}
+
+.custom-amount:focus-within {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.custom-error {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--coral);
 }
 
 .history {
