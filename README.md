@@ -100,8 +100,8 @@ We would rather be believed than impressive.
 | --- | --- |
 | Per-second accrual, one pure function shared by screen and server | Fiat cash-out to a bank or e-wallet (needs a licensed disbursement partner) |
 | Double-entry ledger in integer sen, with a live invariant check | The employer's bank top-up (the seeded float is the starting point; on the fnn rail a top-up refuses rather than credit an unpaid invoice) |
-| Reservation before the rail call, so two taps can never spend the same rupiah | KYC / identity |
-| Idempotent payouts and a reversal path when the rail fails | Worker's browser-hosted Fiber node (COOP/COEP headers are scoped to the worker and owner pages as groundwork; the node and its adapter are not shipped) |
+| Checks, reservation and ledger entry in one `BEGIN IMMEDIATE` transaction before the rail call, so two taps or two processes can never spend the same rupiah | KYC / identity |
+| Idempotent payouts and top-ups, a reversal path when the rail refuses, and hash-based reconciliation when the outcome is unknown | Worker's browser-hosted Fiber node (COOP/COEP headers are scoped to the worker and owner pages as groundwork; the node and its adapter are not shipped) |
 | The `PaymentRail` boundary, and an fnn adapter that settled real keysends on funded CKB testnet channels: a direct payment `0x25c3...` and a routed A -> B -> C payment `0x7f3a...` through a forwarder that ended net zero, both fee `0x0` | Pathfinding across independent operators, mainnet, fiat cash-out, KYC, and a worker-hosted browser node |
 
 The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
@@ -138,15 +138,23 @@ The UI renders a **SIMULATED RAIL** badge on every screen that moves money. With
   an invoice nobody paid; the demo starts from a seeded float.
 * **Keysend**: a withdrawal is a payment to the worker's own pubkey with no invoice
   round-trip, because a worker should not have to be online to be paid.
-* **Idempotency + reservation**: the ledger row is written *before* the rail call, in a
-  synchronous transaction; a failure reverses it and leaves an auditable failed payment.
+* **Idempotency + reservation**: the balance checks, the payout row and the ledger entry
+  are written in one `BEGIN IMMEDIATE` transaction *before* the rail call. A refusal
+  reverses it and leaves an auditable failed payment; a timeout is different (next bullet).
   A key replayed with the same amount returns the original payment, except that a failed
   payment reports the failure rather than a paid receipt; a key reused for a different
   amount is a 409, never a silent "already paid" for the wrong amount. The browser keeps
   one key per withdrawal intent across retries, so a response lost after the rail paid is
   replayed instead of paying twice.
-* **UDT**: amounts are converted to the asset's smallest unit only inside the adapter
-  (`RUSD` on testnet), never in the product logic.
+* **Unknown outcomes are reconciled, never guessed**: if the node does not answer, or a
+  payment is still in flight at the deadline, `FnnRail` raises `RailUnknownError` with the
+  payment hash. The payout stays `paying` with its reservation intact, `/api/health` fails
+  closed, and `POST /api/payouts/:id/reconcile` asks the node (`get_payment`) whether the
+  payment landed before anything is settled or reversed. Reversing on a timeout would be a
+  guess, and a retry with a fresh key could pay twice.
+* **UDT**: the adapter sends the ledger's integer as the asset's smallest unit; there is no
+  FX conversion in this build (1 sen = 1 unit, the mapping the CKB testnet proof discloses).
+  `RUSD` is a testnet asset script, not a priced unit.
 
 `FnnRail` is the only place that knows RPC method names or payload shapes. If the node
 disagrees with us, exactly one file changes.
@@ -213,17 +221,22 @@ run a third node and open a second channel from the first peer (its JSON-RPC mov
 1. **Integer sen, never floats.** `src/lib/money.ts` is the only formatter.
 2. **Accrual is a pure function.** `src/lib/accrual.ts`: no timers, no writes per second,
    same code on both sides of the wire.
-3. **Reserve, then pay, then confirm.** The order is the safety property; see
-   `requestPayout` in `src/lib/store.ts`.
+3. **Check and reserve under one write lock, then pay, then confirm.** The order is the
+   safety property; see `requestPayout` in `src/lib/store.ts`.
 4. **A payout needs two yeses:** earned wages *and* a funded float. This is what keeps a
    settlement product from quietly becoming a credit product.
-5. **Every failure is reversible and visible.** A failed payment restores the float and
-   stays in history marked failed.
+5. **Every refusal is reversible and visible.** A refused payment restores the float and
+   stays in history marked failed. An unanswered payment is not a refusal: it stays in
+   flight with its hash until the rail is asked what happened.
+6. **Reconcile, do not guess.** A payout with an unknown outcome leaves `paying` only
+   through `reconcilePayout` and the node's own answer.
 
-`GET /api/health` recomputes `float = top-ups - settled payouts` and refuses to call the
-books healthy if a payment is stuck in flight. It also reports `database`: `file` on a
-machine with a disk, `temporary` on a serverless host. The console says when the shop
-will reseed on a new instance; the Dockerfile plus a volume is the persistent path.
+`GET /api/health` recomputes `float = top-ups - settled payouts`, checks that no worker is
+paid or reserved more than earned and that every settled payout carries a rail reference,
+and refuses to call the books healthy if a payment is stuck in flight. It also reports
+`stats` (settled count, volume, last payout time) and `database`: `file` on a machine with
+a disk, `temporary` on a serverless host. The console says when the shop will reseed on a
+new instance; the Dockerfile plus a volume is the persistent path.
 
 ---
 
@@ -249,7 +262,10 @@ src/
     store.ts                 ledger, payouts, invariants
     rail.ts                  PaymentRail + SimulatedRail + FnnRail
     db.ts                    SQLite schema
-tests/core.test.ts           30 tests, including double-tap, retry key, rail failure and one-shot reversal
+tests/core.test.ts           30 tests: money, accrual, ledger, idempotency, rail failure
+tests/payout.test.ts         cross-connection reservation, unknown-state reconciliation, health, top-up keys
+tests/rail.test.ts           FnnRail against a stub node: polling, refusal, timeout, lookup
+docs/gtm.md                  first-1,000-users plan (targets and assumptions, not results)
 ```
 
 ---

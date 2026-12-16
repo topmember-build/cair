@@ -172,8 +172,8 @@ export default async function Home() {
             <dl className="kv">
               <dt>Primitives</dt>
               <dd>
-                Fiber channels, invoices, keysend, UDT (RUSD), hosted hub node. A browser
-                node is road map, not shipped.
+                Fiber channels, invoices and keysend. The adapter can carry a UDT script
+                (RUSD); a hosted hub node and a browser node are road map, not shipped.
               </dd>
               <dt>Reserve</dt>
               <dd>Employer float, reserved before work begins</dd>

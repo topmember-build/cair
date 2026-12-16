@@ -29,6 +29,8 @@ type FeedEvent = {
   title: string;
   sub: string;
   failed?: boolean;
+  paying?: boolean;
+  payoutId?: string;
 };
 
 export default function EmployerPage() {
@@ -86,19 +88,26 @@ export default function EmployerPage() {
 
     for (const state of workers) {
       for (const payout of state.history) {
+        const paying = payout.status === "paying";
         events.push({
           id: `p_${payout.id}`,
+          payoutId: payout.id,
+          paying,
           direction: "out",
           amountSen: payout.amountSen,
           at: payout.createdAt,
           title:
             payout.status === "failed"
               ? `Gagal bayar ${state.worker.name}`
-              : `${payout.kind === "settle" ? "Sisa shift" : "Tarik"} / ${state.worker.name}`,
+              : paying
+                ? `Menunggu konfirmasi / ${state.worker.name}`
+                : `${payout.kind === "settle" ? "Sisa shift" : "Tarik"} / ${state.worker.name}`,
           sub:
             payout.status === "failed"
               ? "Gagal di rail / dana dikembalikan"
-              : `${payout.latencyMs ?? 0} ms / ${payout.txRef?.slice(0, 10) ?? ""}...`,
+              : paying
+                ? `${payout.txRef?.slice(0, 10) ?? "tanpa hash"}... / belum pasti`
+                : `${payout.latencyMs ?? 0} ms / ${payout.txRef?.slice(0, 10) ?? ""}...`,
           failed: payout.status === "failed",
         });
       }
@@ -107,6 +116,28 @@ export default function EmployerPage() {
     return events.sort((a, b) => b.at - a.at).slice(0, 8);
   }, [data, workers]);
 
+  async function checkPayout(payoutId: string) {
+    setToast(null);
+    try {
+      const res = await fetch(`/api/payouts/${payoutId}/reconcile`, { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal memeriksa status");
+      const payout = json.payout as { status: string };
+      setToast({
+        kind: payout.status === "paying" ? "bad" : "ok",
+        text:
+          payout.status === "paid"
+            ? "Node mengonfirmasi pembayaran masuk."
+            : payout.status === "failed"
+              ? "Node melaporkan gagal. Reservasi sudah dikembalikan."
+              : "Masih menunggu konfirmasi node. Coba lagi sebentar.",
+      });
+      await refetch();
+    } catch (err) {
+      setToast({ kind: "bad", text: (err as Error).message });
+    }
+  }
+
   async function topUp(amountRupiah: number) {
     setBusy(amountRupiah);
     setToast(null);
@@ -114,7 +145,7 @@ export default function EmployerPage() {
       const res = await fetch("/api/employer/topup", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ amountRupiah }),
+        body: JSON.stringify({ amountRupiah, idempotencyKey: crypto.randomUUID() }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error?.message ?? "Gagal mengisi saldo");
@@ -354,6 +385,16 @@ export default function EmployerPage() {
                       >
                         {formatIDR(event.amountSen)}
                       </span>
+                      {event.paying && event.payoutId ? (
+                        <button
+                          className="chip"
+                          style={{ padding: "4px 10px", fontSize: 11, marginLeft: 8 }}
+                          disabled={busy !== null}
+                          onClick={() => checkPayout(event.payoutId as string)}
+                        >
+                          Cek status
+                        </button>
+                      ) : null}
                     </div>
                   ))
                 )}
@@ -417,8 +458,10 @@ export default function EmployerPage() {
             <div className={`health ${data?.health.ok === false ? "health-bad" : ""}`}>
               <span className={`dot ${data?.health.ok === false ? "" : ""}`} />
               {data?.health.ok === false
-                ? "Buku kas tidak seimbang. Periksa sebelum demo."
-                : "Buku kas seimbang: float = isi saldo - pembayaran."}
+                ? `Buku kas bermasalah: ${
+                    data.health.checks.find((c) => !c.ok)?.name ?? "periksa sebelum demo"
+                  }.`
+                : "Buku kas seimbang: float = isi saldo - pembayaran, dan upah dibayar <= penghasilan."}
             </div>
 
             {data?.database && data.database !== "file" ? (

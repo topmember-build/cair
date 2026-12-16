@@ -9,9 +9,12 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const store = getStore();
+    const health = store.health();
     return ok({
-      ok: store.health().ok,
-      health: store.health(),
+      ok: health.ok,
+      health,
+      /** Public counters: what this ledger has settled, readable without a UI. */
+      stats: store.stats(),
       rail: await getRail().status(),
       /**
        * `file` survives a restart, `temporary` is the per-instance disk on a

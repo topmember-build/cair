@@ -168,6 +168,16 @@ export default function WorkerPage() {
           });
           return;
         }
+        if (code === "rail_unknown") {
+          // The node did not answer. Keep the intent key and the reservation:
+          // a fresh withdrawal before the hash is reconciled could pay twice.
+          await refetch();
+          setToast({
+            kind: "bad",
+            text: "Status pembayaran belum pasti. Jangan tarik ulang; tekan Cek status di riwayat.",
+          });
+          return;
+        }
         if (res.status < 500) keepIntent = false;
         throw new Error(json?.error?.message ?? "Gagal mengirim");
       }
@@ -197,6 +207,31 @@ export default function WorkerPage() {
     }
   }
 
+  /** Ask the rail what happened to a payment whose outcome was unknown. */
+  async function checkPayout(payoutId: string) {
+    setBusy(true);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/payouts/${payoutId}/reconcile`, { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal memeriksa status");
+      const payout = json.payout as Payout;
+      if (payout.status === "paid") {
+        setReceipt(payout);
+        setToast(null);
+      } else if (payout.status === "failed") {
+        setToast({ kind: "ok", text: "Rail melaporkan gagal. Dana sudah dikembalikan penuh." });
+      } else {
+        setToast({ kind: "bad", text: "Masih menunggu konfirmasi node. Coba lagi sebentar." });
+      }
+      await refetch();
+    } catch (err) {
+      setToast({ kind: "bad", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function shiftAction(action: "start" | "stop") {
     setBusy(true);
     setToast(null);
@@ -216,6 +251,17 @@ export default function WorkerPage() {
               action === "stop"
                 ? "Shift selesai, tetapi pembayaran sisa gagal di rail. Saldo tetap bisa ditarik; tidak ada yang hilang."
                 : "Rail menolak pembayaran. Saldo sudah dikembalikan penuh.",
+          });
+          return;
+        }
+        if (json?.error?.code === "rail_unknown") {
+          await refetch();
+          setToast({
+            kind: "bad",
+            text:
+              action === "stop"
+                ? "Shift selesai, tetapi pembayaran sisa belum pasti. Jangan ulangi; tekan Cek status di riwayat."
+                : "Status pembayaran belum pasti. Jangan tarik ulang; tekan Cek status di riwayat.",
           });
           return;
         }
@@ -509,15 +555,27 @@ export default function WorkerPage() {
                           })}{" "}
                           WIB
                           {item.latencyMs ? ` / ${seconds(item.latencyMs)} detik` : ""}
+                          {item.status === "paying" ? " / menunggu konfirmasi" : ""}
                         </span>
                       </div>
-                      <span className="mono muted">
-                        {item.txRef
-                          ? `${item.txRef.slice(0, 8)}...`
-                          : item.status === "failed"
-                            ? "dibatalkan"
-                            : "menunggu"}
-                      </span>
+                      {item.status === "paying" ? (
+                        <button
+                          className="chip"
+                          style={{ padding: "4px 10px", fontSize: 11 }}
+                          disabled={busy}
+                          onClick={() => checkPayout(item.id)}
+                        >
+                          Cek status
+                        </button>
+                      ) : (
+                        <span className="mono muted">
+                          {item.txRef
+                            ? `${item.txRef.slice(0, 8)}...`
+                            : item.status === "failed"
+                              ? "dibatalkan"
+                              : "menunggu"}
+                        </span>
+                      )}
                     </div>
                   ))
                 )}

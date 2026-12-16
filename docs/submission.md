@@ -59,7 +59,7 @@ have work fine for Rp 100.000 and badly for Rp 16.000.
 Three costs follow, and all three land on the worker:
 
 1. **The fee.** Moving a small amount out of an e-wallet costs a flat Rp 2.500-6.500.
-   On Rp 16.000 that is 16-40%.
+   On Rp 16.000 that is 16-41%.
 2. **The wait.** Payroll runs weekly or monthly because each movement has a fee and a
    reconciliation cost. Money already earned is unavailable for days.
 3. **The bridge.** To cover the gap, workers use *pinjol* (online lending) or borrow from
@@ -108,22 +108,34 @@ product only exists because of the properties of a payment channel:
 | **No per-payment fee** | A Rp 5.000 withdrawal is economically viable. This is the whole product. |
 | **Sub-second finality** | The worker sees money arrive while standing at the ironing board. A receipt that takes minutes is not a receipt. |
 | **Keysend** | The worker does not need to be online, or to issue an invoice, to be paid. An employer pays a pubkey. |
-| **Small amounts without rounding loss** | Cair stores money in 1/100 rupiah (`sen`) and converts to the UDT's smallest unit only inside the adapter. A shift-end remainder of Rp 37 does not have to be abandoned. |
+| **Small amounts without rounding loss** | Cair stores money in 1/100 rupiah (`sen`). A shift-end remainder of Rp 37 does not have to be abandoned, and the adapter sends the integer as the asset's smallest unit (1 sen = 1 unit; no FX conversion is claimed in this build). |
 | **A channel as a reserve** | The float is designed to be channel liquidity. In this build the float is seeded in the ledger and the testnet channel is funded separately; the proof and the video say so. Wages are backed *before* they are earned, which is what makes this settlement rather than credit. |
 
 **Idempotency is a payment-rails problem, not a UI problem.** A worker on a bad
-connection taps "Tarik" twice or retries after a lost response. Cair reserves in the
-same synchronous transaction that checks available balance, keyed on a client-generated
-idempotency key. A retry with the same key finds the existing row: a paid row is
-returned as-is, a failed row reports the failure rather than a paid receipt, a row still
-in flight is not shown as a receipt, and the UNIQUE index is the backstop against a
-concurrent insert. The browser keeps one key per withdrawal intent across retries of the
-same worker and amount, so a response lost after the rail paid is replayed instead of
-paying twice. If the rail call fails, the reservation is reversed, the float is restored,
-and the failed payment stays visible in history. In the hosted demo the owner console has
-a one-shot button, **Uji: gagalkan penarikan berikutnya**, that forces the next simulated
-payout to fail so a judge can watch exactly this path, including the successful retry.
-There are 30 tests, including both of these paths.
+connection taps "Tarik" twice or retries after a lost response. Cair checks available
+balance and reserves in one `BEGIN IMMEDIATE` transaction keyed on a client-generated
+idempotency key, so the check runs under the same write lock as the insert. A retry with
+the same key finds the existing row: a paid row is returned as-is, a failed row reports
+the failure rather than a paid receipt, a row still in flight is not shown as a receipt,
+and the UNIQUE index is the backstop against a concurrent insert. A test opens two
+connections to one database file, holds the first rail call open, and proves the second
+connection is refused instead of reserving the same wages. The browser keeps one key per
+withdrawal intent across retries of the same worker and amount, so a response lost after
+the rail paid is replayed instead of paying twice. If the rail refuses, the reservation is
+reversed, the float is restored, and the failed payment stays visible in history. In the
+hosted demo the owner console has a one-shot button, **Uji: gagalkan penarikan
+berikutnya**, that forces the next simulated payout to fail so a judge can watch exactly
+this path, including the successful retry.
+
+**A timeout is not a refusal.** If the node does not answer, or a payment is still in
+flight at the deadline, `FnnRail` raises `RailUnknownError` with the payment hash. The
+payout stays `paying` with its reservation and hash intact, `/api/health` fails closed
+and names it as awaiting reconciliation, and `POST /api/payouts/:id/reconcile` asks the
+node (`get_payment`) whether the payment landed before anything is settled or reversed.
+Reversing on a timeout would be a guess, and a retry with a fresh key could pay twice.
+Top-ups accept the same kind of idempotency key. There are 44 tests, including the
+cross-connection reservation, the timeout-then-reconcile paths, and the fnn adapter
+against a stub node.
 
 ---
 
@@ -181,6 +193,19 @@ counsel before a live pilot, not a claim in this submission.
    member float and settle it manually.
 3. **Direct, through the trades.** Laundry and cafe owner groups on WhatsApp are dense and
    small; 20 shops in one kota is a reachable market for a founder-led launch.
+
+**First 1,000 users: the plan (targets, not results).** The full plan is in
+[`gtm.md`](gtm.md). In short: 70 shops of about 15 staff, one city at a time, starting in
+Bandung. The funnel assumes 1,000 owners reached through trade WhatsApp groups, koperasi
+and POS/payroll partners; 25 percent take a 20-minute demo; 40 percent of demos start a
+30-day pilot; 70 percent of pilots convert. That is 250 demos and 100 pilots for 70 paying
+shops. The first three pilots exist to measure the two uncertain rates (demo and
+conversion) before any outreach spend. A worker counts as active at one withdrawal in the
+last seven days; a shop counts as active at 60 percent of staff active plus one float
+top-up in the last 30 days. Milestones: 3 pilot shops (45 workers) by day 30, 10 shops
+(150 workers) by day 90, 30 shops (450 workers) by day 180, 70 shops (1,000 workers) by
+day 365. Target CAC is at most Rp 500.000 per shop against about Rp 162.000 monthly
+revenue per 15-staff shop at the 0.5 percent price.
 
 **What we did not gather during the build window.** No customer interviews, surveys,
 waitlist signups or pilot agreements. We did not have user conversations to report, and
@@ -241,32 +266,39 @@ convenience.
 
 **The ledger.** Double-entry, in SQLite, with accounts for the employer float, the bank
 side of a top-up, and wage expense (`expense:wage:employer:...`). `GET /api/health`
-recomputes `float = top-ups - settled payouts` from the journal and refuses to report
-healthy if a payment is stuck in flight or the books disagree. The employer console shows
-that verdict on every load. A demo that lies about its own books is not a demo of an
+recomputes `float = top-ups - settled payouts` from the journal, checks that no worker is
+paid or reserved more than earned and that every settled payout carries a rail reference,
+and refuses to report healthy if a payment is stuck in flight or the books disagree. It
+also reports `stats` (settled payouts, volume, last payout time). The employer console
+shows the verdict on every load. A demo that lies about its own books is not a demo of an
 accounting product.
 
 **The payout path** (`requestPayout` in `src/lib/store.ts`):
 
 ```
-BEGIN
+BEGIN IMMEDIATE
+  idempotency key found? -> return the existing row (or 409 / rail_failed)
   check available = earned - paid - inFlight   (all shifts, not just the open one)
   check float covers it
   INSERT payout (status = 'paying', idem_key UNIQUE)
   INSERT ledger entry (float -> expense:wage)
 COMMIT
   rail.payout(amount, workerPubkey)     <- keysend, outside the transaction
-  UPDATE payout (status = 'paid', tx_ref, latency)
+    Success -> UPDATE payout (status = 'paid', tx_ref, latency)
+    Refused -> BEGIN; UPDATE status = 'failed'; INSERT reversal; COMMIT
+    Unknown -> keep 'paying' with the hash; POST /api/payouts/:id/reconcile asks
+               the node (get_payment) and only then settles or reverses
 ```
 
-A failure reverses the ledger entry and marks the payout `failed` with its reason. The
-reservation-before-the-call ordering is the safety property: it is what stops two taps,
-or two servers, from spending the same rupiah. A key reused for a different worker or
-amount is a `409`; a replayed key for a paid payout returns that payout, and for a failed
-payout reports the failure (`502 rail_failed`) rather than a success receipt. The owner
-console's one-shot test (`POST /api/demo/fail-next`) arms the next simulated payout to
-fail once; it is refused with `409 not_simulated` on the real Fiber rail, where the next
-payment is real money.
+The check-and-reserve ordering under one write lock is the safety property: it is what
+stops two taps, or two processes sharing the database, from spending the same rupiah. A
+regression test holds one connection's rail call open and proves a second connection is
+refused. A key reused for a different worker or amount is a `409`; a replayed key for a
+paid payout returns that payout, and for a failed payout reports the failure
+(`502 rail_failed`) rather than a success receipt. A timeout returns `502 rail_unknown`
+and is never reversed blindly. The owner console's one-shot test
+(`POST /api/demo/fail-next`) arms the next simulated payout to fail once; it is refused
+with `409 not_simulated` on the real Fiber rail, where the next payment is real money.
 
 **The rail boundary.** `PaymentRail` is one interface with two implementations:
 `SimulatedRail` (default) and `FnnRail`, which speaks fnn's JSON-RPC. Nothing outside
@@ -300,16 +332,23 @@ We would rather be believed than impressive. Every screen that moves money carri
 **Real, in this build and covered by tests**
 
 - Per-second accrual, shared by screen and server
-- Double-entry ledger with a live invariant check
-- Reservation before the rail call; reversal on failure, demonstrable in the hosted owner
-  console with a one-shot simulated failure and a successful retry
-- Idempotent payouts, proven by a concurrent double-tap test
+- Double-entry ledger with a live invariant check, including "no worker paid more than
+  earned" and "every settled payout has a rail reference"
+- Balance checks and reservation in one `BEGIN IMMEDIATE` transaction before the rail
+  call; reversal on refusal, demonstrable in the hosted owner console with a one-shot
+  simulated failure and a successful retry
+- Idempotent payouts and top-ups, proven by a concurrent double-tap test and by a
+  cross-connection reservation test
+- Unknown-outcome handling: a timed-out keysend keeps its hash and reservation and is
+  settled or reversed only after `get_payment` says what happened; covered by tests
+  against a stub fnn node (not yet exercised by a live timeout)
 - Available balance that includes work already done on a closed-but-unsettled shift
 - The `PaymentRail` interface and both adapters, including an fnn JSON-RPC client that
   has settled real keysends on funded v0.10.1 testnet channels: direct
   `0x25c3cc00...20949b2f` (fee `0x0`, 144 ms) and routed A -> B -> C
   `0x7f3a8789...ccb3121196` (fee `0x0`, 455 ms), with every channel balance moving by
-  exactly the amount paid (see `docs/fiber-proof.md`)
+  exactly the amount paid (see `docs/fiber-proof.md`). The payout method's happy path
+  is also covered by tests against a stub node.
 
 **Simulated, and labelled in the product**
 
@@ -380,7 +419,7 @@ receipts to attach. The disclosure above is for transparency.
 
 ```bash
 npm install
-npm test          # 30 tests: accrual, ledger, idempotency, WIB day, rail failure
+npm test          # 44 tests: accrual, ledger, idempotency, reservation, reconciliation, stub fnn
 npm run dev       # http://localhost:3000
 node scripts/smoke.mjs   # end-to-end against the running server, prints PASS/FAIL
 npm run rail:check       # real node identity, channels and peers, if one is running

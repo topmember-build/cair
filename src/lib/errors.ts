@@ -13,6 +13,7 @@ export const STATUS_BY_CODE: Record<string, number> = {
   not_found: 404,
   not_simulated: 409,
   rail_failed: 502,
+  rail_unknown: 502,
 };
 
 /**

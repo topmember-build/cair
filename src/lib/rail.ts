@@ -50,11 +50,51 @@ export type RailStatus = {
   failureArmed?: boolean;
 };
 
+/**
+ * What the rail says about a payment it was asked to send.
+ * `pending` means the node has not settled it yet; ask again later.
+ */
+export type PaymentOutcome = "paid" | "failed" | "pending";
+
 export interface PaymentRail {
   readonly kind: RailKind;
   payout(request: PayoutRequest): Promise<PayoutResult>;
   deposit(request: DepositRequest): Promise<DepositResult>;
   status(): Promise<RailStatus>;
+  /**
+   * Optional: ask the rail what happened to a payment we sent. Used to resolve
+   * a payout whose outcome is unknown (a timeout, a crash between the rail
+   * call and the ledger update). Without it an unknown stays unknown.
+   */
+  lookupPayment?(paymentHash: string): Promise<PaymentOutcome>;
+}
+
+/**
+ * The node refused the request: a JSON-RPC error came back. Nothing was sent,
+ * so this is a known failure and the reservation may be reversed.
+ */
+export class RailRpcError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RailRpcError";
+  }
+}
+
+/**
+ * We sent (or tried to send) a payment and never learned its outcome: the
+ * request timed out, the connection dropped, or the node kept reporting the
+ * payment as in flight past our deadline. This is NOT a failure. Money may have
+ * moved, so the caller must keep the reservation and reconcile by hash; the
+ * hash is null only when the send request itself never answered.
+ */
+export class RailUnknownError extends Error {
+  constructor(
+    message: string,
+    readonly paymentHash: string | null = null,
+  ) {
+    super(message);
+    this.name = "RailUnknownError";
+  }
 }
 
 /** A CKB script, as fnn expects it: the shape of a UDT type script. */
@@ -191,6 +231,15 @@ function fromHex(value: string | undefined | null): number {
  * node disagrees with us, exactly one file changes, and `npm run rail:check`
  * prints the node's own answer so the mismatch is found in seconds.
  */
+export type FnnRailOptions = {
+  /** One JSON-RPC request. Default 30s. */
+  callTimeoutMs?: number;
+  /** Poll interval while a payment is in flight. Default 120ms. */
+  pollMs?: number;
+  /** How long to wait for a sent payment to settle. Default 30s. */
+  settleTimeoutMs?: number;
+};
+
 export class FnnRail implements PaymentRail {
   readonly kind = "fnn" as const;
 
@@ -199,6 +248,7 @@ export class FnnRail implements PaymentRail {
     private readonly hubPubkey = process.env.FNN_HUB_PUBKEY ?? null,
     /** null pays in CKB (shannons); a script pays in that UDT's smallest unit. */
     private readonly udt: CkbScript | null = null,
+    private readonly opts: FnnRailOptions = {},
   ) {}
 
   private async call<T>(method: string, params: Record<string, unknown> = {}): Promise<T> {
@@ -215,14 +265,14 @@ export class FnnRail implements PaymentRail {
         method,
         params: { params },
       }),
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(this.opts.callTimeoutMs ?? 30_000),
     });
     const body = (await res.json()) as {
       result?: T;
       error?: { code: number; message: string };
     };
-    if (body.error) throw new Error(`${method}: ${body.error.message} (${body.error.code})`);
-    if (body.result === undefined) throw new Error(`${method}: empty result`);
+    if (body.error) throw new RailRpcError(`${method}: ${body.error.message} (${body.error.code})`);
+    if (body.result === undefined) throw new RailRpcError(`${method}: empty result`);
     return body.result;
   }
 
@@ -236,6 +286,9 @@ export class FnnRail implements PaymentRail {
       throw new Error("worker has no Fiber pubkey: cannot keysend");
     }
     const started = Date.now();
+    // No FX conversion happens here: the ledger's integer is sent as the
+    // asset's smallest unit (1 sen = 1 unit). With CKB the proof discloses that
+    // demo mapping; a priced UDT would need a rate source and is not claimed.
     const params: Record<string, unknown> = {
       target_pubkey: request.targetPubkey,
       amount: hex(request.amountSen),
@@ -244,26 +297,63 @@ export class FnnRail implements PaymentRail {
     };
     if (this.udt) params.udt_type_script = this.udt;
 
-    const sent = await this.call<PaymentResult>("send_payment", params);
+    let sent: PaymentResult;
+    try {
+      sent = await this.call<PaymentResult>("send_payment", params);
+    } catch (error) {
+      // A JSON-RPC error means the node answered and refused the request, so
+      // nothing was sent and the caller may reverse. Anything else (timeout,
+      // reset, lost response) may have been accepted: unknown, not failed.
+      if (error instanceof RailRpcError) throw error;
+      throw new RailUnknownError(
+        `send_payment did not answer: ${(error as Error).message}`,
+        null,
+      );
+    }
+
     let status = sent.status;
     let hash = sent.payment_hash;
     let failure = sent.failed_error ?? null;
 
     // fnn returns as soon as the session exists. Poll until it settles.
-    const deadline = started + 30_000;
-    while (status === "Inflight" || status === "Created") {
-      if (Date.now() > deadline) throw new Error("send_payment: still in flight after 30s");
-      await sleep(120);
-      const current = await this.call<PaymentResult>("get_payment", { payment_hash: hash });
-      status = current.status;
-      hash = current.payment_hash ?? hash;
-      failure = current.failed_error ?? failure;
+    const settleTimeoutMs = this.opts.settleTimeoutMs ?? 30_000;
+    const deadline = started + settleTimeoutMs;
+    try {
+      while (status === "Inflight" || status === "Created") {
+        if (Date.now() > deadline) {
+          throw new RailUnknownError(
+            `send_payment: still in flight after ${settleTimeoutMs}ms`,
+            hash,
+          );
+        }
+        await sleep(this.opts.pollMs ?? 120);
+        const current = await this.call<PaymentResult>("get_payment", { payment_hash: hash });
+        status = current.status;
+        hash = current.payment_hash ?? hash;
+        failure = current.failed_error ?? failure;
+      }
+    } catch (error) {
+      if (error instanceof RailUnknownError) throw error;
+      // We sent a payment and hold its hash, but cannot read the outcome now.
+      // Calling it failed would be a guess; keep the hash for reconciliation.
+      throw new RailUnknownError(
+        `get_payment did not answer: ${(error as Error).message}`,
+        hash,
+      );
     }
 
     if (status !== "Success") {
       throw new Error(`payment ${status.toLowerCase()}: ${failure ?? "no route"}`);
     }
     return { txRef: hash, latencyMs: Date.now() - started };
+  }
+
+  /** Asks the node what happened to a payment this adapter sent earlier. */
+  async lookupPayment(paymentHash: string): Promise<PaymentOutcome> {
+    const current = await this.call<PaymentResult>("get_payment", { payment_hash: paymentHash });
+    if (current.status === "Success") return "paid";
+    if (current.status === "Failed") return "failed";
+    return "pending";
   }
 
   /**

@@ -280,7 +280,8 @@ export default function ProofPage() {
               <div className="eyebrow">Check it yourself</div>
               <code className="cmd">npm test</code>
               <p className="tiny" style={{ marginTop: 8 }}>
-                30 tests: accrual, ledger, idempotency (including retries), the WIB day
+                44 tests: accrual, ledger, idempotency (including retries), cross-connection
+                reservation, timeout reconciliation against a stub fnn node, the WIB day
                 boundary, rail failure and reversal, and the one-shot simulated failure
                 switch behind the button in the hosted owner console.
               </p>

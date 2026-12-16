@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS payouts (
 
 CREATE TABLE IF NOT EXISTS topups (
   id          TEXT PRIMARY KEY,
+  idem_key    TEXT,
   employer_id TEXT NOT NULL,
   amount_sen  INTEGER NOT NULL,
   status      TEXT NOT NULL,
@@ -72,6 +73,17 @@ CREATE INDEX IF NOT EXISTS idx_payouts_worker ON payouts(worker_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_ledger_accounts ON ledger(debit, credit);
 `;
 
+/**
+ * Add a column to a database created by an older build. `CREATE TABLE IF NOT
+ * EXISTS` never changes an existing table, and a demo database that survives a
+ * restart should not need to be deleted to pick up a new column.
+ */
+function ensureColumn(db: Db, table: string, column: string, ddl: string): void {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name?: unknown }>;
+  if (columns.some((row) => String(row.name) === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+}
+
 export function openDb(path: string): Db {
   if (path !== ":memory:" && !path.startsWith("file:")) {
     mkdirSync(dirname(resolve(path)), { recursive: true });
@@ -81,6 +93,10 @@ export function openDb(path: string): Db {
   db.exec("PRAGMA busy_timeout = 5000");
   if (path !== ":memory:") db.exec("PRAGMA journal_mode = WAL");
   db.exec(SCHEMA);
+  ensureColumn(db, "topups", "idem_key", "TEXT");
+  db.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_topups_idem ON topups(idem_key) WHERE idem_key IS NOT NULL",
+  );
   return db;
 }
 

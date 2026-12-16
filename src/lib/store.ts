@@ -85,7 +85,8 @@ export class DomainError extends Error {
       | "no_open_shift"
       | "not_found"
       | "not_simulated"
-      | "rail_failed",
+      | "rail_failed"
+      | "rail_unknown",
     message: string,
   ) {
     super(message);
@@ -159,6 +160,31 @@ function asPayout(row: Row): Payout {
   };
 }
 
+/**
+ * The rail left a payment in an unknown state (timeout, dropped connection,
+ * still in flight at the deadline). Structural check, not `instanceof`: a hot
+ * reload can leave two copies of the rail module in memory.
+ */
+function isUnknownRailError(error: unknown): boolean {
+  return (error as { name?: string } | null)?.name === "RailUnknownError";
+}
+
+function unknownHash(error: unknown): string | null {
+  const hash = (error as { paymentHash?: unknown } | null)?.paymentHash;
+  return typeof hash === "string" && hash.length > 0 ? hash : null;
+}
+
+function asTopUp(row: Row): TopUp {
+  return {
+    id: String(row.id),
+    amountSen: Number(row.amount_sen),
+    status: String(row.status),
+    txRef: row.tx_ref === null ? null : String(row.tx_ref),
+    rail: String(row.rail),
+    createdAt: Number(row.created_at),
+  };
+}
+
 export class Store {
   constructor(readonly db: Db) {}
 
@@ -221,10 +247,11 @@ export class Store {
 
   /**
    * The books are only meaningful if the journal agrees with the facts:
-   * float must equal top-ups minus settled payouts, and never go negative.
-   * Exposed to the UI so a judge can see the invariant, not just trust it.
+   * float must equal top-ups minus settled payouts, never go negative, and no
+   * worker may be paid or reserved more than they have earned. Exposed to the
+   * UI so a judge can see the invariants, not just trust them.
    */
-  health(): { ok: boolean; checks: Array<{ name: string; ok: boolean; detail: string }> } {
+  health(now = Date.now()): { ok: boolean; checks: Array<{ name: string; ok: boolean; detail: string }> } {
     const checks: Array<{ name: string; ok: boolean; detail: string }> = [];
 
     const employers = this.listEmployers();
@@ -250,16 +277,80 @@ export class Store {
       });
     }
 
-    const stuck = this.db
-      .prepare("SELECT COUNT(*) AS n FROM payouts WHERE status = 'paying'")
+    // The employer-level float check cannot see a worker being overpaid out of
+    // a float that was funded: paid + in-flight must never exceed earned.
+    // Reads only (no shift sweep): a health check must never change the books.
+    const workers = this.db.prepare("SELECT id, name FROM workers ORDER BY name").all() as Row[];
+    const overpaid = workers
+      .map((row) => {
+        const id = String(row.id);
+        const totals = this.db
+          .prepare(
+            `SELECT
+               COALESCE(SUM(CASE WHEN status = 'paid' THEN amount_sen ELSE 0 END), 0) AS paid,
+               COALESCE(SUM(CASE WHEN status = 'paying' THEN amount_sen ELSE 0 END), 0) AS in_flight
+             FROM payouts WHERE worker_id = ?`,
+          )
+          .get(id) as Row;
+        return {
+          name: String(row.name),
+          settled: Number(totals.paid) + Number(totals.in_flight),
+          earned: this.earnedSen(id, now),
+        };
+      })
+      .filter((worker) => worker.settled > worker.earned);
+    checks.push({
+      name: "no worker paid more than earned",
+      ok: overpaid.length === 0,
+      detail:
+        overpaid.length === 0
+          ? "all workers within earned wages"
+          : overpaid.map((w) => `${w.name}: ${w.settled} > ${w.earned}`).join(", "),
+    });
+
+    const noRef = this.db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM payouts WHERE status = 'paid' AND (tx_ref IS NULL OR tx_ref = '')",
+      )
       .get() as Row;
+    checks.push({
+      name: "every settled payout has a rail reference",
+      ok: Number(noRef.n) === 0,
+      detail: `${Number(noRef.n)} without a reference`,
+    });
+
+    const stuck = this.db
+      .prepare(
+        `SELECT COUNT(*) AS n,
+                COALESCE(SUM(CASE WHEN error LIKE 'rail_unknown%' THEN 1 ELSE 0 END), 0) AS unknown
+         FROM payouts WHERE status = 'paying'`,
+      )
+      .get() as Row;
+    const unknownCount = Number(stuck.unknown);
     checks.push({
       name: "no payment stuck in flight",
       ok: Number(stuck.n) === 0,
-      detail: `${stuck.n} in flight`,
+      detail: `${Number(stuck.n)} in flight${
+        unknownCount > 0 ? `, ${unknownCount} awaiting reconciliation` : ""
+      }`,
     });
 
     return { ok: checks.every((c) => c.ok), checks };
+  }
+
+  /** Public counters for the health endpoint: what this ledger has settled. */
+  stats(): { paidPayouts: number; paidVolumeSen: number; lastPayoutAt: number | null } {
+    const row = this.db
+      .prepare(
+        `SELECT COUNT(*) AS n, COALESCE(SUM(amount_sen), 0) AS volume, MAX(created_at) AS last
+         FROM payouts WHERE status = 'paid'`,
+      )
+      .get() as Row;
+    return {
+      paidPayouts: Number(row.n),
+      paidVolumeSen: Number(row.volume),
+      lastPayoutAt: row.last === null ? null : Number(row.last),
+    };
   }
 
   // ------------------------------------------------------------------ reads
@@ -441,10 +532,30 @@ export class Store {
     amountSen: number,
     rail: PaymentRail,
     now = Date.now(),
+    idempotencyKey?: string,
   ): Promise<{ topup: TopUp; floatSen: number }> {
     assertSen(amountSen, "top-up");
     if (amountSen <= 0) throw new DomainError("invalid_amount", "Top-up must be positive");
     if (!this.getEmployer(employerId)) throw new DomainError("not_found", "Unknown employer");
+
+    const replay = (): { topup: TopUp; floatSen: number } | null => {
+      if (!idempotencyKey) return null;
+      const row = this.db
+        .prepare("SELECT * FROM topups WHERE idem_key = ?")
+        .get(idempotencyKey) as Row | undefined;
+      if (!row) return null;
+      const prior = asTopUp(row);
+      if (prior.amountSen !== amountSen) {
+        throw new DomainError(
+          "idempotency_conflict",
+          `That top-up key already credited ${prior.amountSen} sen`,
+        );
+      }
+      return { topup: prior, floatSen: this.floatBalance(employerId) };
+    };
+
+    const before = replay();
+    if (before) return before;
 
     const id = randomUUID();
     let result;
@@ -454,43 +565,68 @@ export class Store {
       throw new DomainError("rail_failed", (error as Error).message);
     }
 
-    this.tx(() => {
-      this.db
-        .prepare(
-          `INSERT INTO topups (id, employer_id, amount_sen, status, tx_ref, latency_ms, rail, created_at)
-           VALUES (?, ?, ?, 'paid', ?, ?, ?, ?)`,
-        )
-        .run(id, employerId, amountSen, result.txRef, result.latencyMs, rail.kind, now);
-      this.post({
-        ts: now,
-        debit: floatAccount(employerId),
-        credit: bankAccount(employerId),
-        amountSen,
-        refType: "topup",
-        refId: id,
-      });
-    });
-
-    return {
-      topup: {
-        id,
-        amountSen,
-        status: "paid",
-        txRef: result.txRef,
-        rail: rail.kind,
-        createdAt: now,
-      },
-      floatSen: this.floatBalance(employerId),
+    const topup: TopUp = {
+      id,
+      amountSen,
+      status: "paid",
+      txRef: result.txRef,
+      rail: rail.kind,
+      createdAt: now,
     };
+
+    try {
+      this.tx(() => {
+        this.db
+          .prepare(
+            `INSERT INTO topups (id, idem_key, employer_id, amount_sen, status, tx_ref, latency_ms, rail, created_at)
+             VALUES (?, ?, ?, ?, 'paid', ?, ?, ?, ?)`,
+          )
+          .run(
+            id,
+            idempotencyKey ?? null,
+            employerId,
+            amountSen,
+            result.txRef,
+            result.latencyMs,
+            rail.kind,
+            now,
+          );
+        this.post({
+          ts: now,
+          debit: floatAccount(employerId),
+          credit: bankAccount(employerId),
+          amountSen,
+          refType: "topup",
+          refId: id,
+        });
+      });
+    } catch (error) {
+      // Two requests with the same key raced past the first check: the UNIQUE
+      // index let exactly one insert through. Return that one, never credit twice.
+      const after = replay();
+      if (after) return after;
+      throw error;
+    }
+
+    return { topup, floatSen: this.floatBalance(employerId) };
   }
 
   /**
    * Pay a worker.
    *
-   * Order matters: the ledger reservation happens *before* the rail call, in a
-   * synchronous transaction, so two concurrent taps cannot both spend the same
-   * rupiah. A rail failure reverses the reservation and leaves an auditable
-   * failed row behind.
+   * Order matters: the balance checks, the reservation row and the ledger
+   * entry all happen inside one `BEGIN IMMEDIATE` transaction, *before* the
+   * rail call. The checks must run under the same write lock as the insert:
+   * when they ran before the transaction, two processes sharing this database
+   * could both pass them and pay the same wages twice (reproduced with two
+   * connections and a blocked rail call before this was fixed).
+   *
+   * Three outcomes after the call:
+   *  - success  -> row becomes `paid` with the rail's reference.
+   *  - refusal  -> reservation reversed, row becomes `failed`.
+   *  - unknown  -> the node did not answer, so money may have moved. The row
+   *                stays `paying` with the payment hash and is never reversed
+   *                blindly; `reconcilePayout` asks the node later.
    */
   async requestPayout(
     workerId: string,
@@ -500,61 +636,62 @@ export class Store {
     now = Date.now(),
     kind: Payout["kind"] = "manual",
   ): Promise<Payout> {
-    const existing = this.db
-      .prepare("SELECT * FROM payouts WHERE idem_key = ?")
-      .get(idempotencyKey) as Row | undefined;
-    if (existing) {
-      const prior = asPayout(existing);
-      // A retry must be the same request. Reusing a key for a different amount
-      // or worker is a caller bug, and silently returning the earlier payment
-      // would tell the app the new one happened.
-      if (prior.workerId !== workerId || prior.amountSen !== amountSen) {
-        throw new DomainError(
-          "idempotency_conflict",
-          `That idempotency key already paid ${prior.amountSen} sen to ${prior.workerId}`,
-        );
-      }
-      // A failed payout is terminal: a replayed key must report the failure,
-      // never a success receipt. The caller can retry with a fresh key.
-      if (prior.status === "failed") {
-        throw new DomainError(
-          "rail_failed",
-          prior.error ?? "That payment failed and its reservation was reversed",
-        );
-      }
-      return prior;
-    }
-
-    const worker = this.getWorker(workerId);
-    if (!worker) throw new DomainError("not_found", `Unknown worker ${workerId}`);
     assertSen(amountSen, "payout");
     if (amountSen <= 0) throw new DomainError("invalid_amount", "Payout must be positive");
 
-    const state = this.workerState(workerId, now);
-    if (amountSen > state.availableSen) {
-      throw new DomainError(
-        "over_earned",
-        `Only ${state.availableSen} sen is available to withdraw right now`,
-      );
-    }
-    if (amountSen > this.floatBalance(worker.employerId)) {
-      throw new DomainError("not_funded", "The employer's float does not cover this payout");
-    }
+    const reserved = this.tx((): { payout: Payout; replay: boolean } => {
+      const existing = this.db
+        .prepare("SELECT * FROM payouts WHERE idem_key = ?")
+        .get(idempotencyKey) as Row | undefined;
+      if (existing) {
+        const prior = asPayout(existing);
+        // A retry must be the same request. Reusing a key for a different
+        // amount or worker is a caller bug, and silently returning the earlier
+        // payment would tell the app the new one happened.
+        if (prior.workerId !== workerId || prior.amountSen !== amountSen) {
+          throw new DomainError(
+            "idempotency_conflict",
+            `That idempotency key already paid ${prior.amountSen} sen to ${prior.workerId}`,
+          );
+        }
+        // A failed payout is terminal: a replayed key must report the failure,
+        // never a success receipt. The caller can retry with a fresh key.
+        if (prior.status === "failed") {
+          throw new DomainError(
+            "rail_failed",
+            prior.error ?? "That payment failed and its reservation was reversed",
+          );
+        }
+        return { payout: prior, replay: true };
+      }
 
-    const payout: Payout = {
-      id: randomUUID(),
-      workerId,
-      employerId: worker.employerId,
-      amountSen,
-      kind,
-      status: "paying",
-      txRef: null,
-      latencyMs: null,
-      error: null,
-      createdAt: now,
-    };
+      const worker = this.getWorker(workerId);
+      if (!worker) throw new DomainError("not_found", `Unknown worker ${workerId}`);
 
-    this.tx(() => {
+      const state = this.workerState(workerId, now);
+      if (amountSen > state.availableSen) {
+        throw new DomainError(
+          "over_earned",
+          `Only ${state.availableSen} sen is available to withdraw right now`,
+        );
+      }
+      if (amountSen > this.floatBalance(worker.employerId)) {
+        throw new DomainError("not_funded", "The employer's float does not cover this payout");
+      }
+
+      const payout: Payout = {
+        id: randomUUID(),
+        workerId,
+        employerId: worker.employerId,
+        amountSen,
+        kind,
+        status: "paying",
+        txRef: null,
+        latencyMs: null,
+        error: null,
+        createdAt: now,
+      };
+
       this.db
         .prepare(
           `INSERT INTO payouts
@@ -579,36 +716,151 @@ export class Store {
         refType: "payout",
         refId: payout.id,
       });
+      return { payout, replay: false };
     });
+
+    if (reserved.replay) return reserved.payout;
+    const payout = reserved.payout;
 
     try {
       const result = await rail.payout({
         workerId,
         amountSen,
         reference: payout.id,
-        targetPubkey: worker.pubkey,
+        targetPubkey: this.getWorker(workerId)?.pubkey ?? null,
       });
       this.db
-        .prepare("UPDATE payouts SET status = 'paid', tx_ref = ?, latency_ms = ?, updated_at = ? WHERE id = ?")
+        .prepare(
+          `UPDATE payouts SET status = 'paid', tx_ref = ?, latency_ms = ?, error = NULL, updated_at = ?
+           WHERE id = ? AND status = 'paying'`,
+        )
         .run(result.txRef, result.latencyMs, Date.now(), payout.id);
       return { ...payout, status: "paid", txRef: result.txRef, latencyMs: result.latencyMs };
     } catch (error) {
       const message = (error as Error).message;
+
+      if (isUnknownRailError(error)) {
+        // The node did not answer: the money may or may not have moved.
+        // Reversing here would be a guess, and a retry with a fresh key could
+        // pay twice. Keep the reservation and the hash for reconciliation.
+        const hash = unknownHash(error);
+        this.db
+          .prepare(
+            `UPDATE payouts SET tx_ref = COALESCE(?, tx_ref), error = ?, updated_at = ?
+             WHERE id = ? AND status = 'paying'`,
+          )
+          .run(hash, `rail_unknown: ${message}`, Date.now(), payout.id);
+        throw new DomainError(
+          "rail_unknown",
+          "The rail did not confirm this payment. It may still settle; check its status before retrying.",
+        );
+      }
+
       this.tx(() => {
+        const changed = this.db
+          .prepare(
+            "UPDATE payouts SET status = 'failed', error = ?, updated_at = ? WHERE id = ? AND status = 'paying'",
+          )
+          .run(message, Date.now(), payout.id);
+        // Only the transition into `failed` posts the reversal, so a late
+        // duplicate can never reverse the same reservation twice.
+        if (Number(changed.changes) === 0) return;
         this.post({
           ts: Date.now(),
-          debit: floatAccount(worker.employerId),
-          credit: wageAccount(worker.employerId),
+          debit: floatAccount(payout.employerId),
+          credit: wageAccount(payout.employerId),
           amountSen,
           refType: "payout_reversal",
           refId: payout.id,
         });
-        this.db
-          .prepare("UPDATE payouts SET status = 'failed', error = ?, updated_at = ? WHERE id = ?")
-          .run(message, Date.now(), payout.id);
       });
       throw new DomainError("rail_failed", message);
     }
+  }
+
+  /**
+   * Resolve a payout whose outcome is unknown by asking the rail what happened
+   * to its payment hash. This is the only place a `paying` row may leave
+   * `paying` without a fresh rail call from requestPayout.
+   *
+   *  - paid   -> row becomes `paid`; the reservation was already journaled.
+   *  - failed -> reservation reversed and row becomes `failed`, exactly once.
+   *  - pending -> row stays `paying`; the caller asks again later.
+   */
+  async reconcilePayout(
+    payoutId: string,
+    rail: PaymentRail,
+    now = Date.now(),
+  ): Promise<Payout> {
+    const row = this.db.prepare("SELECT * FROM payouts WHERE id = ?").get(payoutId) as
+      | Row
+      | undefined;
+    if (!row) throw new DomainError("not_found", `Unknown payout ${payoutId}`);
+    const payout = asPayout(row);
+    if (payout.status !== "paying") return payout;
+    if (!payout.txRef) {
+      throw new DomainError(
+        "rail_unknown",
+        "This payment has no rail reference yet; it cannot be looked up.",
+      );
+    }
+    if (!rail.lookupPayment) {
+      throw new DomainError(
+        "not_simulated",
+        "The active rail cannot look up a payment. Reconcile on the rail that sent it.",
+      );
+    }
+
+    let outcome;
+    try {
+      outcome = await rail.lookupPayment(payout.txRef);
+    } catch (error) {
+      throw new DomainError(
+        "rail_unknown",
+        `Could not read payment ${payout.txRef}: ${(error as Error).message}`,
+      );
+    }
+
+    if (outcome === "paid") {
+      const changed = this.db
+        .prepare(
+          `UPDATE payouts SET status = 'paid', error = NULL, updated_at = ?
+           WHERE id = ? AND status = 'paying'`,
+        )
+        .run(now, payout.id);
+      if (Number(changed.changes) === 0) return this.getPayout(payout.id) ?? payout;
+      return { ...payout, status: "paid", error: null };
+    }
+
+    if (outcome === "failed") {
+      const reason = "reconciled: the node reported the payment as failed";
+      this.tx(() => {
+        const changed = this.db
+          .prepare(
+            "UPDATE payouts SET status = 'failed', error = ?, updated_at = ? WHERE id = ? AND status = 'paying'",
+          )
+          .run(reason, now, payout.id);
+        if (Number(changed.changes) === 0) return;
+        this.post({
+          ts: now,
+          debit: floatAccount(payout.employerId),
+          credit: wageAccount(payout.employerId),
+          amountSen: payout.amountSen,
+          refType: "payout_reversal",
+          refId: payout.id,
+        });
+      });
+      return this.getPayout(payout.id) ?? { ...payout, status: "failed", error: reason };
+    }
+
+    return payout;
+  }
+
+  getPayout(payoutId: string): Payout | null {
+    const row = this.db.prepare("SELECT * FROM payouts WHERE id = ?").get(payoutId) as
+      | Row
+      | undefined;
+    return row ? asPayout(row) : null;
   }
 
   /** Shift finished: whatever is still owed lands in one final payment. */
