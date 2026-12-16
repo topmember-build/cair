@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CairLogo } from "@/components/CairLogo";
 import { RailBadge, type RailSummary } from "@/components/RailBadge";
 import { formatIDR } from "@/lib/money";
@@ -36,8 +36,23 @@ export default function EmployerPage() {
   const [busy, setBusy] = useState<number | null>(null);
   const [togglingFailure, setTogglingFailure] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
+  const wasArmedRef = useRef(false);
 
   const workers = data?.workers ?? [];
+
+  // Once the armed test has been consumed (or disarmed elsewhere), replace
+  // the "next withdrawal will fail" notice so it never contradicts the card.
+  useEffect(() => {
+    const armed = !!data?.rail?.failureArmed;
+    if (wasArmedRef.current && !armed) {
+      setToast((current) =>
+        current?.kind === "ok" && current.text.startsWith("Uji aktif.")
+          ? { kind: "ok", text: "Uji selesai: rail menolak, dana dikembalikan." }
+          : current,
+      );
+    }
+    wasArmedRef.current = armed;
+  }, [data?.rail?.failureArmed]);
 
   const avgRate = useMemo(() => {
     if (workers.length === 0) return 0;
