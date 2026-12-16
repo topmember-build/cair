@@ -6,6 +6,12 @@
 
 **Earned wage, streaming to the minute, on Fiber Network.**
 
+**The name.** *Cair* is Indonesian for liquid; of money it also means paid out.
+*Gaji cair* is wages that have landed, *mencairkan* is to cash out, and the tagline
+*Gaji yang cair saat kamu kerja* means "wages that become liquid while you work."
+Earnings are made every second, the weekly payroll cycle keeps them frozen, and Cair
+makes what has already been earned liquid the moment it is earned.
+
 **Live demo:** <https://use-cair.vercel.app>. **Code:** <https://github.com/topmember-build/cair>. **Video (1:45):** <https://youtu.be/yhuWsEsiudg>
 
 [![ci](https://github.com/topmember-build/cair/actions/workflows/ci.yml/badge.svg)](https://github.com/topmember-build/cair/actions/workflows/ci.yml)

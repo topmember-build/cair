@@ -118,6 +118,21 @@ export default async function Home() {
         </div>
       </header>
 
+      <section className="wrap" style={{ paddingTop: 8 }}>
+        <div className="note-strip">
+          <span className="dot" style={{ marginTop: 6 }} />
+          <div>
+            <strong>The name.</strong> In Indonesian, <em>cair</em> means liquid; of
+            money it also means paid out. <em>Gaji cair</em> is wages that have landed,{" "}
+            <em>mencairkan</em> is to cash out, and{" "}
+            <em>Gaji yang cair saat kamu kerja</em> means &ldquo;wages that become liquid
+            while you work.&rdquo; Earnings are made every second, but weekly payroll
+            keeps them frozen; Cair makes what has already been earned liquid the moment
+            it is earned.
+          </div>
+        </div>
+      </section>
+
       <section className="wrap section" style={{ paddingTop: 40 }}>
         <div className="eyebrow">Cara kerja</div>
         <h2 className="h2" style={{ marginTop: 10 }}>

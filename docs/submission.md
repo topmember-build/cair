@@ -32,6 +32,13 @@ as the first: nothing.
 <https://use-cair.vercel.app/proof>. Open `/employer` and `/worker`. No login, no
 setup: the demo opens on a funded shop with a worker already mid-shift.
 
+**The name.** *Cair* is Indonesian for liquid; of money it also means paid out.
+*Gaji cair* is wages that have landed, *mencairkan* is to cash out, and the tagline
+*Gaji yang cair saat kamu kerja* means "wages that become liquid while you work."
+The product keeps the same double meaning: earnings are made every second, but the
+weekly payroll cycle keeps them frozen, and Cair makes what has already been earned
+liquid the moment it is earned.
+
 **Hosted demo caveat.** The public demo is one shared instance on a temporary
 per-instance database. Every visitor changes the same ledger, so another visitor's
 top-up, withdrawal or armed test persists until a new server instance reseeds the shop.
