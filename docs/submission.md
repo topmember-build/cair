@@ -72,7 +72,7 @@ Two surfaces, one ledger, one rail.
 
 | Surface | What it does |
 | --- | --- |
-| **Owner console** (`/employer`) | Fund the float on the simulated rail (the fnn rail refuses a top-up: no employer-side node yet), see who is on shift, watch wages accrue per worker, and a live cash-flow feed of every movement in and out. A health strip recomputes the books on every load, and a strip says when the demo data is per-instance. |
+| **Owner console** (`/employer`) | Fund the float on the simulated rail (the fnn rail refuses a top-up: no employer-side node yet), see who is on shift, watch wages accrue per worker, a live cash-flow feed of every movement in and out, and a one-shot failure button that arms the next simulated payout to fail so the reversal can be watched end to end. A health strip recomputes the books on every load, and a strip says when the demo data is per-instance. |
 | **Worker wallet** (`/worker`) | Clock in, watch the balance climb by the second, withdraw any amount (Rp 5.000, Rp 10.000, Rp 25.000 or all of it), and get a receipt with the payment hash and the rail latency. |
 | **Landing** (`/`) | The argument: the fee comparison, the three-step model, and an explicit statement of what is real and what is simulated. |
 
@@ -107,7 +107,10 @@ connection taps "Tarik" twice. Cair writes a reservation row in the same synchro
 transaction that checks available balance, keyed on a client-generated idempotency key;
 the second tap hits the unique constraint and returns the first payment. If the rail call
 then fails, the reservation is reversed, the float is restored, and the failed payment
-stays visible in history. There are 24 tests, including both of these paths.
+stays visible in history. In the hosted demo the owner console has a one-shot button,
+**Uji: gagalkan penarikan berikutnya**, that forces the next simulated payout to fail so
+a judge can watch exactly this path, including the successful retry. There are 26 tests,
+including both of these paths.
 
 ---
 
@@ -241,7 +244,9 @@ COMMIT
 
 A failure reverses the ledger entry and marks the payout `failed` with its reason. The
 reservation-before-the-call ordering is the safety property: it is what stops two taps,
-or two servers, from spending the same rupiah.
+or two servers, from spending the same rupiah. The owner console's one-shot test
+(`POST /api/demo/fail-next`) arms the next simulated payout to fail once; it is refused
+with `409 not_simulated` on the real Fiber rail, where the next payment is real money.
 
 **The rail boundary.** `PaymentRail` is one interface with two implementations:
 `SimulatedRail` (default) and `FnnRail`, which speaks fnn's JSON-RPC. Nothing outside
@@ -276,7 +281,8 @@ We would rather be believed than impressive. Every screen that moves money carri
 
 - Per-second accrual, shared by screen and server
 - Double-entry ledger with a live invariant check
-- Reservation before the rail call; reversal on failure
+- Reservation before the rail call; reversal on failure, demonstrable in the hosted owner
+  console with a one-shot simulated failure and a successful retry
 - Idempotent payouts, proven by a concurrent double-tap test
 - Available balance that includes work already done on a closed-but-unsettled shift
 - The `PaymentRail` interface and both adapters, including an fnn JSON-RPC client that
@@ -351,7 +357,7 @@ Cair was built with AI assistance, and we want to be precise about it rather tha
 
 ```bash
 npm install
-npm test          # 24 tests: accrual, ledger, idempotency, rail failure
+npm test          # 26 tests: accrual, ledger, idempotency, rail failure
 npm run dev       # http://localhost:3000
 node scripts/smoke.mjs   # end-to-end against the running server, prints PASS/FAIL
 npm run rail:check       # real node identity, channels and peers, if one is running

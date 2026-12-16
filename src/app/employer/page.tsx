@@ -34,6 +34,7 @@ type FeedEvent = {
 export default function EmployerPage() {
   const { data, error, refetch } = useApi<EmployerPayload>("/api/employer", 5000);
   const [busy, setBusy] = useState<number | null>(null);
+  const [togglingFailure, setTogglingFailure] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
 
   const workers = data?.workers ?? [];
@@ -81,7 +82,7 @@ export default function EmployerPage() {
               : `${payout.kind === "settle" ? "Sisa shift" : "Tarik"} / ${state.worker.name}`,
           sub:
             payout.status === "failed"
-              ? (payout.error ?? "Dibatalkan, dana dikembalikan")
+              ? "Gagal di rail / dana dikembalikan"
               : `${payout.latencyMs ?? 0} ms / ${payout.txRef?.slice(0, 10) ?? ""}...`,
           failed: payout.status === "failed",
         });
@@ -111,6 +112,31 @@ export default function EmployerPage() {
       setToast({ kind: "bad", text: (err as Error).message });
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function toggleFailure(armed: boolean) {
+    setTogglingFailure(true);
+    setToast(null);
+    try {
+      const res = await fetch("/api/demo/fail-next", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ armed }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal mengatur uji");
+      await refetch();
+      setToast({
+        kind: "ok",
+        text: armed
+          ? "Uji aktif. Tarikan pekerja berikutnya akan gagal dan dananya dikembalikan."
+          : "Uji dibatalkan. Tarikan berjalan normal.",
+      });
+    } catch (err) {
+      setToast({ kind: "bad", text: (err as Error).message });
+    } finally {
+      setTogglingFailure(false);
     }
   }
 
@@ -286,13 +312,16 @@ export default function EmployerPage() {
                   </div>
                 ) : (
                   feed.map((event) => (
-                    <div className="feed-item" key={event.id}>
+                    <div
+                      className={`feed-item ${event.failed ? "feed-item-failed" : ""}`}
+                      key={event.id}
+                    >
                       <span
                         className={`feed-icon ${
                           event.direction === "in" ? "feed-icon-in" : "feed-icon-out"
                         }`}
                       >
-                        {event.direction === "in" ? "+" : "-"}
+                        {event.failed ? "!" : event.direction === "in" ? "+" : "-"}
                       </span>
                       <span className="feed-main">
                         <span className="feed-title" style={{ display: "block" }}>
@@ -315,6 +344,60 @@ export default function EmployerPage() {
                 )}
               </div>
             </div>
+
+            {data?.rail?.kind === "simulated" ? (
+              <div
+                className={`card card-pad rail-test ${data.rail.failureArmed ? "rail-test-armed" : ""}`}
+              >
+                <div className="row-between" style={{ alignItems: "flex-start" }}>
+                  <div>
+                    <div className="eyebrow">Uji pembatalan</div>
+                    <div className="h3" style={{ marginTop: 8 }}>
+                      Gagalkan tarikan berikutnya
+                    </div>
+                  </div>
+                  <span
+                    className={`badge ${data.rail.failureArmed ? "badge-coral" : ""}`}
+                    aria-live="polite"
+                  >
+                    <span className="dot dot-amber" />
+                    {data.rail.failureArmed ? "AKAN GAGAL" : "SIAP"}
+                  </span>
+                </div>
+                <p className="tiny" style={{ marginTop: 10 }}>
+                  Satu kali, hanya di rail simulasi. Float disisihkan lebih dulu, rail
+                  menolak, lalu jurnal pembalik mengembalikan dananya. Baris gagal tetap
+                  tercatat di riwayat dan arus kas.
+                </p>
+                {data.rail.failureArmed ? (
+                  <div className="rail-test-live" role="status">
+                    <strong>Berikutnya gagal.</strong> Buka{" "}
+                    <Link
+                      className="link"
+                      href="/worker?w=w_rina"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      tampilan pekerja
+                    </Link>{" "}
+                    di tab baru, lalu tekan Tarik. Saldo Rina tidak berkurang.
+                  </div>
+                ) : null}
+                <button
+                  className="btn btn-ghost btn-block"
+                  style={{ marginTop: 12 }}
+                  disabled={togglingFailure || busy !== null}
+                  aria-pressed={!!data.rail.failureArmed}
+                  onClick={() => toggleFailure(!data.rail?.failureArmed)}
+                >
+                  {togglingFailure
+                    ? "Mengatur..."
+                    : data.rail.failureArmed
+                      ? "Batalkan uji"
+                      : "Uji: gagalkan penarikan berikutnya"}
+                </button>
+              </div>
+            ) : null}
 
             <div className={`health ${data?.health.ok === false ? "health-bad" : ""}`}>
               <span className={`dot ${data?.health.ok === false ? "" : ""}`} />

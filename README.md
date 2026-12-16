@@ -68,6 +68,11 @@ A 90-second path:
 4. The payment lands, the receipt shows the rail latency, and the employer's feed
    shows the outgoing payment.
 5. Press **Selesai kerja & cairkan sisa**: the remainder settles in one final payment.
+6. Test the reversal: in `/employer`, press **Uji: gagalkan penarikan berikutnya**. The
+   card shows **AKAN GAGAL** and the worker screen shows an amber notice. Withdraw in
+   `/worker?w=w_rina`: the rail refuses, the reservation reverses, the worker's available
+   balance and the float stay whole, a failed row stays in both histories, and the next
+   withdrawal succeeds. The switch is one-shot and simulated-rail only.
 
 **Reset** between local takes: `POST /api/demo/reset` (button at the bottom of the
 console when reset is enabled). It is on in development and off in production unless
@@ -177,7 +182,7 @@ Environment:
 | --- | --- | --- |
 | `CAIR_RAIL` | `simulated` | `simulated` or `fnn` |
 | `CAIR_DB` | `.data/cair.db` | SQLite file |
-| `CAIR_SIM_FAIL_RATE` | `0` | Set to `1` to exercise the reversal path |
+| `CAIR_SIM_FAIL_RATE` | `0` | Optional failure rate for the simulated rail; the console button is the one-shot test |
 | `FNN_RPC_URL` | `http://127.0.0.1:8227` | Node JSON-RPC |
 | `FNN_ASSET` | `ckb` | `RUSD` or `ckb`; anything else needs `FNN_UDT_SCRIPT` |
 | `FNN_UDT_SCRIPT` | none | Type script JSON for a UDT `FNN_ASSET` does not know |
@@ -235,7 +240,7 @@ src/
     store.ts                 ledger, payouts, invariants
     rail.ts                  PaymentRail + SimulatedRail + FnnRail
     db.ts                    SQLite schema
-tests/core.test.ts           24 tests, including double-tap and rail failure
+tests/core.test.ts           26 tests, including double-tap, rail failure and one-shot reversal
 ```
 
 ---

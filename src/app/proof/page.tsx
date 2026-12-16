@@ -51,7 +51,7 @@ export default function ProofPage() {
           <Link className="brand" href="/">
             <CairLogo />
           </Link>
-          <div className="nav-links">
+          <div className="nav-links nav-links-proof">
             <Link className="nav-link" href="/employer">
               Konsol pemilik
             </Link>
@@ -278,7 +278,9 @@ export default function ProofPage() {
               <div className="eyebrow">Check it yourself</div>
               <code className="cmd">npm test</code>
               <p className="tiny" style={{ marginTop: 8 }}>
-                24 tests: accrual, ledger, idempotency, rail failure and reversal.
+                26 tests: accrual, ledger, idempotency, rail failure and reversal,
+                and the one-shot simulated failure switch behind the button in the
+                hosted owner console.
               </p>
               <code className="cmd" style={{ marginTop: 12 }}>
                 node scripts/smoke.mjs
@@ -320,9 +322,15 @@ export default function ProofPage() {
             <strong style={{ color: "var(--ink)" }}>cair</strong>, earned wage streaming
             to the minute. Built for Show Me the Use Case, the Fiber Network hackathon
           </div>
-          <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+          <div className="footer-links">
             <Link className="link" href="/">
               Home
+            </Link>
+            <Link className="link" href="/employer">
+              Konsol
+            </Link>
+            <Link className="link" href="/worker">
+              Pekerja
             </Link>
             <a className="link" href="https://youtu.be/yhuWsEsiudg" target="_blank" rel="noreferrer">
               Video

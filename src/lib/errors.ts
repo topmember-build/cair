@@ -11,6 +11,7 @@ export const STATUS_BY_CODE: Record<string, number> = {
   not_funded: 409,
   no_open_shift: 409,
   not_found: 404,
+  not_simulated: 409,
   rail_failed: 502,
 };
 

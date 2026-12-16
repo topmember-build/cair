@@ -1,4 +1,5 @@
 import { getStore, resetAllowed } from "@/lib/server";
+import { setSimulatedFailure } from "@/lib/rail";
 import { fail, ok } from "@/lib/api";
 
 export const runtime = "nodejs";
@@ -25,6 +26,7 @@ export async function POST() {
     }
     const store = getStore();
     store.reset();
+    setSimulatedFailure(false);
     return ok({ reset: true, at: Date.now() });
   } catch (error) {
     return fail(error);

@@ -6,7 +6,7 @@ import { DomainError, Store } from "../src/lib/store";
 import { STATUS_BY_CODE, statusForCode } from "../src/lib/errors";
 import { asJsonObject } from "../src/lib/body";
 import type { PaymentRail, PayoutResult } from "../src/lib/rail";
-import { FnnRail } from "../src/lib/rail";
+import { FnnRail, SimulatedRail } from "../src/lib/rail";
 
 const T0 = 1_700_000_000_000;
 const HOUR = 3_600_000;
@@ -274,6 +274,64 @@ describe("rail: fnn", () => {
     await expect(
       rail.deposit({ employerId: "emp_sari", amountSen: 100, reference: "test" }),
     ).rejects.toThrow(/simulated in this build/);
+  });
+});
+
+describe("rail: simulated one-shot failure", () => {
+  const request = {
+    workerId: "w_rina",
+    amountSen: 500_000,
+    reference: "test",
+    targetPubkey: null,
+  };
+
+  it("fails exactly one payout and then recovers", async () => {
+    const rail = new SimulatedRail({ minLatencyMs: 0, maxLatencyMs: 0 });
+    rail.armFailureOnce();
+    expect(rail.failureArmed()).toBe(true);
+    expect((await rail.status()).failureArmed).toBe(true);
+
+    await expect(rail.payout(request)).rejects.toThrow(/simulated channel failure/);
+    expect(rail.failureArmed()).toBe(false);
+    expect((await rail.status()).failureArmed).toBe(false);
+
+    const paid = await rail.payout(request);
+    expect(paid.txRef).toMatch(/^0x[0-9a-f]{64}$/);
+  });
+
+  it("reverses the reservation, restores the float, and lets a retry pay", async () => {
+    const store = fresh();
+    const rail = new SimulatedRail({ minLatencyMs: 0, maxLatencyMs: 0 });
+    store.startShift("w_rina", T0);
+    rail.armFailureOnce();
+
+    await expect(
+      store.requestPayout("w_rina", 500_000, "fail-once", rail, T0 + HOUR),
+    ).rejects.toMatchObject({ code: "rail_failed" });
+
+    let state = store.workerState("w_rina", T0 + HOUR);
+    expect(state.availableSen).toBe(2_400_000);
+    expect(state.paidSen).toBe(0);
+    expect(state.inFlightSen).toBe(0);
+    expect(state.history[0]).toMatchObject({ status: "failed", amountSen: 500_000 });
+    expect(store.floatBalance("emp_sari")).toBe(150_000_000);
+    expect(store.health().ok).toBe(true);
+
+    const paid = await store.requestPayout(
+      "w_rina",
+      500_000,
+      "retry-after-fail",
+      rail,
+      T0 + HOUR,
+    );
+    expect(paid.status).toBe("paid");
+
+    state = store.workerState("w_rina", T0 + HOUR);
+    expect(state.paidSen).toBe(500_000);
+    expect(state.availableSen).toBe(1_900_000);
+    expect(store.floatBalance("emp_sari")).toBe(150_000_000 - 500_000);
+    expect(store.health().ok).toBe(true);
+    expect(state.history.find((h) => h.id !== paid.id)?.status).toBe("failed");
   });
 });
 

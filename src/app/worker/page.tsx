@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CairLogo } from "@/components/CairLogo";
 import { RailBadge, type RailSummary } from "@/components/RailBadge";
 import { accruedSen } from "@/lib/accrual";
@@ -28,6 +28,10 @@ export default function WorkerPage() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
   const [receipt, setReceipt] = useState<Payout | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const withdrawButtonRef = useRef<HTMLButtonElement | null>(null);
+  const lastFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const param = new URLSearchParams(window.location.search).get("w");
@@ -52,11 +56,57 @@ export default function WorkerPage() {
 
   useEffect(() => {
     if (!receipt) return;
+    lastFocusRef.current = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setReceipt(null);
+      if (event.key === "Escape") {
+        setReceipt(null);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey) {
+        if (active === first || !dialog.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !dialog.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      const previous = lastFocusRef.current;
+      // The withdraw button is disabled while the request is in flight, so the
+      // browser has already blurred it by the time the dialog opens. Fall back
+      // to it explicitly so closing the receipt always returns the user there.
+      if (previous && previous !== document.body && document.contains(previous)) {
+        previous.focus();
+      } else {
+        withdrawButtonRef.current?.focus();
+      }
+    };
   }, [receipt]);
 
   const clock = now || data?.now || 0;
@@ -90,7 +140,17 @@ export default function WorkerPage() {
         body: JSON.stringify({ amountSen: amount, idempotencyKey }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal mengirim");
+      if (!res.ok) {
+        if (json?.error?.code === "rail_failed") {
+          await refetch();
+          setToast({
+            kind: "bad",
+            text: "Rail menolak pembayaran. Saldo sudah dikembalikan penuh; tidak ada yang hilang.",
+          });
+          return;
+        }
+        throw new Error(json?.error?.message ?? "Gagal mengirim");
+      }
       const payout = json.payout as Payout;
       // Keep the proof on screen: the full payment hash is the difference
       // between a demo of a receipt and the receipt.
@@ -115,7 +175,20 @@ export default function WorkerPage() {
         body: JSON.stringify({ action }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal");
+      if (!res.ok) {
+        if (json?.error?.code === "rail_failed") {
+          await refetch();
+          setToast({
+            kind: "bad",
+            text:
+              action === "stop"
+                ? "Shift selesai, tetapi pembayaran sisa gagal di rail. Saldo tetap bisa ditarik; tidak ada yang hilang."
+                : "Rail menolak pembayaran. Saldo sudah dikembalikan penuh.",
+          });
+          return;
+        }
+        throw new Error(json?.error?.message ?? "Gagal");
+      }
       if (action === "stop") {
         const settled = json.settled as Payout | null;
         setToast({
@@ -278,9 +351,17 @@ export default function WorkerPage() {
                 </button>
               </div>
 
+              {data?.rail?.failureArmed ? (
+                <div className="phone-test" role="status">
+                  <strong>Uji pembatalan aktif.</strong> Tarikan berikutnya akan gagal
+                  di rail dan saldo tetap utuh.
+                </div>
+              ) : null}
+
               {shift || available > 0 ? (
                 <button
                   className="btn btn-mint btn-lg btn-block"
+                  ref={withdrawButtonRef}
                   disabled={!canWithdraw || amount <= 0}
                   onClick={withdraw}
                 >
@@ -337,8 +418,11 @@ export default function WorkerPage() {
                   history.slice(0, 6).map((item) => (
                     <div className="hist-item" key={item.id}>
                       <div className="hist-left">
-                        <span className="hist-amount">
-                          {item.status === "failed" ? "Gagal" : formatIDR(item.amountSen)}
+                        <span
+                          className="hist-amount"
+                          style={item.status === "failed" ? { color: "var(--coral)" } : undefined}
+                        >
+                          {item.status === "failed" ? "Gagal / dikembalikan" : formatIDR(item.amountSen)}
                         </span>
                         <span className="hist-meta">
                           {item.kind === "settle" ? "Sisa shift" : "Tarik manual"} /{" "}
@@ -350,7 +434,11 @@ export default function WorkerPage() {
                         </span>
                       </div>
                       <span className="mono muted">
-                        {item.txRef ? `${item.txRef.slice(0, 8)}...` : "menunggu"}
+                        {item.txRef
+                          ? `${item.txRef.slice(0, 8)}...`
+                          : item.status === "failed"
+                            ? "dibatalkan"
+                            : "menunggu"}
                       </span>
                     </div>
                   ))
@@ -362,14 +450,16 @@ export default function WorkerPage() {
       </main>
 
       {receipt ? (
-        <div
-          className="receipt-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="receipt-title"
-          onClick={() => setReceipt(null)}
-        >
-          <div className="receipt-card" onClick={(event) => event.stopPropagation()}>
+        <div className="receipt-overlay" onClick={() => setReceipt(null)}>
+          <div
+            className="receipt-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="receipt-title"
+            tabIndex={-1}
+            ref={dialogRef}
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className="receipt-head">
               <div className="receipt-check" aria-hidden="true">
                 <svg
@@ -422,7 +512,11 @@ export default function WorkerPage() {
                 : "Pembayaran disimulasikan. Tidak ada dana nyata yang bergerak di layar ini."}
             </div>
 
-            <button className="btn btn-primary btn-block" onClick={() => setReceipt(null)}>
+            <button
+              className="btn btn-primary btn-block"
+              ref={closeButtonRef}
+              onClick={() => setReceipt(null)}
+            >
               Tutup bukti
             </button>
           </div>

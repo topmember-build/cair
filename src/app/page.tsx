@@ -223,7 +223,7 @@ export default async function Home() {
             <strong style={{ color: "var(--ink)" }}>cair</strong>, earned wage streaming
             to the minute. Built for Show Me the Use Case, the Fiber Network hackathon
           </div>
-          <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="footer-links">
             <a
               className="link"
               href="https://youtu.be/yhuWsEsiudg"

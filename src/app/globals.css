@@ -91,6 +91,9 @@ body::before {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 8px 2px;
+  margin: -8px -2px;
+  border-radius: 8px;
   color: var(--ink);
   text-decoration: none;
 }
@@ -111,7 +114,7 @@ body::before {
 }
 
 .nav-link {
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-radius: 999px;
   font-size: 14px;
   font-weight: 600;
@@ -674,6 +677,47 @@ body::before {
   text-overflow: ellipsis;
 }
 
+.feed-item-failed {
+  background: rgba(217, 72, 47, 0.045);
+}
+
+.feed-item-failed .feed-title {
+  color: var(--coral);
+}
+
+/* ------------------------------------------------ failure/reversal test */
+
+.rail-test {
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.rail-test-armed {
+  border-color: rgba(217, 72, 47, 0.38);
+  background: #fffaf5;
+}
+
+.rail-test-live {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(154, 107, 18, 0.25);
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.phone-test {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(154, 107, 18, 0.28);
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 /* -------------------------------------------------------------- health */
 
 .health {
@@ -864,7 +908,11 @@ body::before {
 
 .select:focus-visible,
 .btn:focus-visible,
-.chip:focus-visible {
+.chip:focus-visible,
+.nav-link:focus-visible,
+.brand:focus-visible,
+.link:focus-visible,
+.who:focus-visible {
   outline: 2px solid var(--mint);
   outline-offset: 2px;
 }
@@ -1235,6 +1283,24 @@ body::before {
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
+  padding: 6px 2px;
+  margin: -6px -2px;
+  border-radius: 5px;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+}
+
+.footer-links .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+  margin: 0 -4px;
 }
 
 .link:hover {
@@ -1270,10 +1336,20 @@ body::before {
   .wrap {
     width: calc(100% - 32px);
   }
+  .nav-inner {
+    gap: 10px;
+  }
+  .nav-links {
+    gap: 4px;
+  }
+  .nav-link {
+    padding: 8px 8px;
+  }
   /* The hero carries both calls to action, so the same two links in the bar
      only push the rail badge off a 360px screen. Keep the badge: honesty
      about the simulated rail matters more than a repeated link. */
-  .nav-links-landing .nav-link {
+  .nav-links-landing .nav-link,
+  .nav-links-proof .nav-link {
     display: none;
   }
   .hero {
@@ -1319,6 +1395,11 @@ body::before {
 @media (max-width: 360px) {
   .brand-word {
     display: none;
+  }
+  /* With the wordmark hidden, keep the mark's tap target at least 42px wide. */
+  .brand {
+    padding: 8px;
+    margin: -8px;
   }
   .table th,
   .table td {

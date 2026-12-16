@@ -46,6 +46,8 @@ export type RailStatus = {
   nodeId: string | null;
   channelCount: number;
   note: string;
+  /** Simulated rail only: the next payout attempt is armed to fail once. */
+  failureArmed?: boolean;
 };
 
 export interface PaymentRail {
@@ -89,6 +91,7 @@ function sleep(ms: number): Promise<void> {
 
 export class SimulatedRail implements PaymentRail {
   readonly kind = "simulated" as const;
+  private failNextPayout = false;
 
   constructor(
     private readonly opts: {
@@ -114,8 +117,28 @@ export class SimulatedRail implements PaymentRail {
     }
   }
 
+  /** One-shot switch for the owner console. Not random, not sticky. */
+  armFailureOnce(): void {
+    this.failNextPayout = true;
+  }
+
+  disarmFailure(): void {
+    this.failNextPayout = false;
+  }
+
+  failureArmed(): boolean {
+    return this.failNextPayout;
+  }
+
   async payout(_request: PayoutRequest): Promise<PayoutResult> {
+    // Consume at call time: the attempt that arrives while armed fails, even
+    // if the owner disarms before the simulated latency finishes.
+    const forceFail = this.failNextPayout;
+    if (forceFail) this.failNextPayout = false;
     const latencyMs = await this.latency();
+    if (forceFail) {
+      throw new Error("simulated channel failure: no route with enough capacity");
+    }
     this.maybeFail();
     return { txRef: fakeTxRef(), latencyMs };
   }
@@ -133,6 +156,7 @@ export class SimulatedRail implements PaymentRail {
       nodeId: "sim-hub-node",
       channelCount: 1,
       note: "Simulated rail. No Fiber node is connected; every movement is labelled SIMULATED in the UI.",
+      failureArmed: this.failNextPayout,
     };
   }
 }
@@ -317,4 +341,16 @@ export function getRail(): PaymentRail {
 /** Test seam: forget the cached rail so a new environment is picked up. */
 export function resetRail(): void {
   cached = null;
+}
+
+/**
+ * Arms or disarms the one-shot payout failure on the simulated rail.
+ * Returns the new state, or null when the active rail is a real node.
+ */
+export function setSimulatedFailure(armed: boolean): boolean | null {
+  const rail = getRail();
+  if (!(rail instanceof SimulatedRail)) return null;
+  if (armed) rail.armFailureOnce();
+  else rail.disarmFailure();
+  return rail.failureArmed();
 }

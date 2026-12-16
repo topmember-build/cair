@@ -4,6 +4,7 @@ export type RailSummary = {
   nodeId: string | null;
   channelCount: number;
   note: string;
+  failureArmed?: boolean;
 };
 
 /**
