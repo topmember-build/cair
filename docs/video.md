@@ -1,7 +1,8 @@
 # The demo video
 
 Delivered cut: **1:44.9**, 1920x1080, 30 fps, H.264 + AAC, English voiceover,
-and burned-in bilingual captions: Indonesian on top, English underneath. The cut
+and burned-in bilingual captions: Indonesian on top, English underneath. Hosted
+copy: <https://youtu.be/yhuWsEsiudg>. The cut
 and the underlying shots are unchanged from the silent master; the captions are
 burned on top of the picture.
 

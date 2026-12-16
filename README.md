@@ -6,13 +6,13 @@
 
 **Earned wage, streaming to the minute, on Fiber Network.**
 
-**Live demo:** <https://use-cair.vercel.app>. **Code:** <https://github.com/topmember-build/cair>
+**Live demo:** <https://use-cair.vercel.app>. **Code:** <https://github.com/topmember-build/cair>. **Video (1:45):** <https://youtu.be/yhuWsEsiudg>
 
 [![ci](https://github.com/topmember-build/cair/actions/workflows/ci.yml/badge.svg)](https://github.com/topmember-build/cair/actions/workflows/ci.yml)
 
 **Proof:** <https://use-cair.vercel.app/proof> puts the simulated hosted demo next
-to the real testnet takes: payment hashes, channel balance moves, and the
-boundary of what they do not prove.
+to the real testnet takes: the video, payment hashes, channel balance moves, and
+the boundary of what they do not prove.
 
 **Real testnet proof:** three fnn v0.10.1 nodes, two funded CKB channels, a direct
 keysend and a routed keysend (A -> B -> C), both fee 0. Hashes, balances and

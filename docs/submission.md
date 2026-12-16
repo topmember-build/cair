@@ -26,9 +26,11 @@ A fixed per-transaction fee makes micro-settlement economically absurd. Payment 
 change the shape of the cost curve: the ten-thousandth payment of the day costs the same
 as the first: nothing.
 
-**Try it.** Code: <https://github.com/topmember-build/cair>. Live demo:
-`https://use-cair.vercel.app`. Open `/employer` and `/worker`. No login, no setup: the demo
-opens on a funded shop with a worker already mid-shift.
+**Try it.** Video (1:45): <https://youtu.be/yhuWsEsiudg>. Code:
+<https://github.com/topmember-build/cair>. Live demo:
+<https://use-cair.vercel.app>, with the testnet proof at
+<https://use-cair.vercel.app/proof>. Open `/employer` and `/worker`. No login, no
+setup: the demo opens on a funded shop with a worker already mid-shift.
 
 **Proof.** A 2.500.000 shannon keysend settled on a funded CKB testnet channel between two
 fnn v0.10.1 nodes, fee `0x0`, with the hash and screenshots in

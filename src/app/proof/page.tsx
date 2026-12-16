@@ -81,6 +81,63 @@ export default function ProofPage() {
         </header>
 
         <section className="card card-pad" style={{ marginTop: 28 }}>
+          <div className="proof-grid">
+            <div className="proof-embed">
+              <iframe
+                src="https://www.youtube-nocookie.com/embed/yhuWsEsiudg"
+                title="Cair demo video, 1 minute 45 seconds"
+                loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
+            <div>
+              <div className="eyebrow">The cut</div>
+              <h2 className="h2" style={{ marginTop: 8, fontSize: 28 }}>
+                Watch the 1-minute-45 demo.
+              </h2>
+              <p className="tiny" style={{ marginTop: 8 }}>
+                English voiceover, Indonesian and English captions burned in. Every
+                number printed on screen is one you can check on this page.
+              </p>
+              <div className="proof-chapters">
+                <div>
+                  <span className="mono">00:00</span> Wages that stream while you work
+                </div>
+                <div>
+                  <span className="mono">00:12</span> Why small wages are stuck
+                </div>
+                <div>
+                  <span className="mono">00:28</span> How Cair works: float, accrual,
+                  settle
+                </div>
+                <div>
+                  <span className="mono">00:48</span> Rina withdraws Rp 10.000 mid-shift
+                </div>
+                <div>
+                  <span className="mono">01:06</span> The employer&apos;s side: 377 ms,
+                  books balance
+                </div>
+                <div>
+                  <span className="mono">01:29</span> Proof from the node, and what is
+                  simulated
+                </div>
+              </div>
+              <a
+                className="link"
+                href="https://youtu.be/yhuWsEsiudg"
+                target="_blank"
+                rel="noreferrer"
+                style={{ display: "inline-block", marginTop: 14 }}
+              >
+                Open on YouTube
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="card card-pad" style={{ marginTop: 28 }}>
           <div className="row-between" style={{ flexWrap: "wrap" }}>
             <div>
               <div className="eyebrow">Take in the video</div>
@@ -267,6 +324,9 @@ export default function ProofPage() {
             <Link className="link" href="/">
               Home
             </Link>
+            <a className="link" href="https://youtu.be/yhuWsEsiudg" target="_blank" rel="noreferrer">
+              Video
+            </a>
             <a className="link" href={`${REPO}/blob/main/docs/submission.md`} target="_blank" rel="noreferrer">
               Submission
             </a>

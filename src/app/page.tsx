@@ -59,6 +59,16 @@ export default async function Home() {
                 Coba sebagai pekerja
               </Link>
             </div>
+            <div style={{ marginTop: 14, fontSize: 14 }}>
+              <a
+                className="link"
+                href="https://youtu.be/yhuWsEsiudg"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Tonton demo 1 menit 45 detik di YouTube
+              </a>
+            </div>
             <div className="hero-meta">
               <span>
                 <strong>85,7 juta</strong> pekerja informal di Indonesia
@@ -214,6 +224,14 @@ export default async function Home() {
             to the minute. Built for Show Me the Use Case, the Fiber Network hackathon
           </div>
           <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+            <a
+              className="link"
+              href="https://youtu.be/yhuWsEsiudg"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Video
+            </a>
             <Link className="link" href="/proof">
               Proof
             </Link>
