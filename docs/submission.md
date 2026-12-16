@@ -3,6 +3,9 @@
 *Copy-paste source for the CKBoost form. Every claim here is one we can defend on
 the call; where we are estimating, we say so.*
 
+*Submit on CKBoost, Quest 3 (Project submission), by Friday 18 December 2026,
+23:59 UTC (Saturday 19 December, 06:59 WIB).*
+
 ---
 
 ## 1. Project summary
@@ -399,7 +402,8 @@ We would rather be believed than impressive. Every screen that moves money carri
   nodes we operate. The routed payment proves forwarding across two channels, not
   pathfinding across a public graph of independent nodes or liquidity at scale. The
   hosted demo runs `SimulatedRail` because no Fiber node is reachable from the host,
-  and the badge says so.
+  and the badge says so. The hackathon provides no shared public LSP, and this build
+  does not assume one: the real run is the nodes we started ourselves.
 
 ---
 
@@ -453,11 +457,15 @@ receipts to attach. The disclosure above is for transparency.
 
 ## Appendix: verifying it in sixty seconds
 
+Node 24 or newer. The commands below were run from a fresh clone of `main` on
+16 December 2026 (Node v26.13.0); install, tests, build and the smoke script all pass.
+
 ```bash
 npm install
-npm test          # 44 tests: accrual, ledger, idempotency, reservation, reconciliation, stub fnn
-npm run dev       # http://localhost:3000
-node scripts/smoke.mjs   # end-to-end against the running server, prints PASS/FAIL
+npm test                 # 44 tests: accrual, ledger, idempotency, reservation, reconciliation, stub fnn
+npm run build            # production build
+npm run dev              # http://localhost:3000
+node scripts/smoke.mjs   # in a second terminal; end-to-end, prints PASS/FAIL
 npm run rail:check       # real node identity, channels and peers, if one is running
 ```
 

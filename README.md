@@ -196,11 +196,22 @@ npm run rail:check -- --pay <pubkey> 1000   # dry run: proves the payload, moves
 
 ## Running it
 
+Node 24 or newer (CI runs Node 24; the fresh-clone check below ran Node v26.13.0).
+No database or external service is needed.
+
 ```bash
 npm install
-npm run dev          # http://localhost:3000
-npm test             # ledger + accrual + payout invariants
+npm test                 # 44 tests: ledger, accrual, payout invariants, rails
+npm run dev              # http://localhost:3000
+node scripts/smoke.mjs   # in a second terminal, against the dev server
+npm run build            # production build
+npm start                # serve the production build on :3000
 ```
+
+Verified from a fresh clone of `main` on 16 December 2026: `npm install`,
+`npm test` (44/44), `npm run build`, and `node scripts/smoke.mjs` against
+`npm run dev` all pass. The smoke script needs the dev server running; it resets
+the local demo database at the end.
 
 Environment:
 

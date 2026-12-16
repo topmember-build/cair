@@ -12,7 +12,7 @@
     "rail:check": "tsx scripts/rail-check.ts"
   },
   "engines": {
-    "node": "24.x"
+    "node": ">=24"
   },
   "dependencies": {
     "next": "16.5.1",
